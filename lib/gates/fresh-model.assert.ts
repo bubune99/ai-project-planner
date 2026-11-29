@@ -26,6 +26,18 @@ t("with imports resolved by the sender, a component marks only the pages it was 
   assert.equal(parseShip({ sha: "f2b658d6", env: "staging", files: ["components/board/card.tsx"] }).everywhere, true)
 })
 
+t("a sender that also resolved stylesheets marks only their importers' pages (BYB 4eea449)", () => {
+  // far-gates ea265c4 follows imports to CSS modules too and says so with reach "imports" and styles: true.
+  const p = parseShip({ sha: "4eea4491", env: "production", reach: "imports", styles: true, routes: ["/account/projects/[ref]", "/options/[id]/join", "/options/[id]/vote"], everywhere: false, files: ["src/components/account/projects/desk.module.css"] })
+  assert.deepEqual([p.routes.length, p.everywhere], [3, false])
+  // global and named shared styles still count as every page
+  assert.equal(parseShip({ sha: "4eea4491", env: "staging", reach: "imports", styles: true, routes: [], files: ["src/app/globals.css"] }).everywhere, true)
+  // a sender that resolved only code keeps stylesheets as every page
+  assert.equal(parseShip({ sha: "4eea4491", env: "staging", reach: "imports", routes: [], files: ["src/components/account/projects/desk.module.css"] }).everywhere, true)
+  // images and other assets are not stylesheets: still every page
+  assert.equal(parseShip({ sha: "4eea4491", env: "staging", reach: "imports", styles: true, routes: [], files: ["components/logo.svg"] }).everywhere, true)
+})
+
 t("what a ship touches: named pages, or everywhere for anything shared", () => {
   assert.deepEqual(shipTouches(["app/todos/page.tsx", "docs/a.md", "lib/x.assert.ts"]), { routes: ["/todos"], everywhere: false })
   assert.equal(shipTouches(["app/opx-skin.css"]).everywhere, true)
