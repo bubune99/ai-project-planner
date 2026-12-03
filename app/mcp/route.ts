@@ -12,6 +12,7 @@ import { createMcpHandler } from "mcp-handler"
 import { NextRequest } from "next/server"
 import { validateMcpApiKey, runWithMcpContext, type McpContext } from "@/lib/auth/mcp-context"
 import { registerPlannerTools } from "@/lib/mcp/planner-tools"
+import { toRegistry } from "@/lib/mcp/registry"
 import { checkRateLimit, HOUR_MS } from "@/lib/rate-limit"
 import { collectTools } from "@/lib/agents/tool-bridge"
 import { callProblems, problemText } from "@/lib/mcp/strict-args"
@@ -115,30 +116,18 @@ async function authenticateRequest(
   return null
 }
 
-// Tools live in lib/mcp/planner-tools.ts so the in-app agents can register
-// the same set (see lib/agents/tool-bridge.ts).
-const handler = createMcpHandler(
-  registerPlannerTools,
-  {},
-  {
-    // Streamable-HTTP transport (what Claude Code's "type":"http" client uses)
-    // is STATELESS by design here: mcp-handler >=1.1.0 builds a fresh server +
-    // transport per POST, so each JSON-RPC call is self-contained and survives
-    // Vercel's serverless instance churn. (mcp-handler 1.0.6 reused one module-
-    // level transport across invocations -> initialize 200 then 500 on every
-    // follow-up. The real fix was the 1.0.6 -> 1.1.0 upgrade, NOT redisUrl:
-    // redisUrl is only consumed by the legacy /sse + /message transport.)
-    // We intentionally do NOT set sessionIdGenerator: the streamable path has
-    // no Redis-backed session store, so advertising a session id would be a
-    // lie that breaks strict clients on their second request.
-    // The legacy /sse + /message transport needed a Redis store; the Upstash store was dropped on 2026-11-17
-    // (owner's call). Clients use the streamable HTTP transport at /mcp, so SSE is switched off rather than broken.
-    disableSse: true,
-    basePath: "",
-    verboseLogs: true,
-    maxDuration: 60,
-  }
-)
+/** Seconds a single MCP request may run (mcp-handler 2 leaves this to the route). */
+export const maxDuration = 60
+
+// Tools live in lib/mcp/planner-tools.ts so the in-app agents can register the same set
+// (lib/agents/tool-bridge.ts). toRegistry adapts the SDK v2 server to the tool(...) call they use.
+// mcp-handler 2 serves the 2026-07-28 protocol (stateless: no sessions, no initialize handshake,
+// server/discover) and falls back to stateless Streamable HTTP for 2025-era clients from the same
+// handler. The legacy /sse transport is gone in 2.x; it was already switched off here.
+const handler = createMcpHandler((server) => registerPlannerTools(toRegistry(server)), {
+  serverInfo: { name: "ai-project-planner", version: "2.0.0" },
+  verboseLogs: true,
+})
 
 /**
  * Handle MCP request with authentication

@@ -8,6 +8,7 @@
  *
  * Every run is recorded in upkeep_runs (migration 081). Each tool is classified in lib/agents/risk.ts.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { getMcpUserId, requireMcpScope } from "@/lib/auth/mcp-context"
@@ -23,7 +24,7 @@ function fail(message: string) {
 const reason = (e: unknown) => (e instanceof Error ? e.message : "Unknown error")
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function registerUpkeepTools(server: any): void {
+export function registerUpkeepTools(server: ToolRegistry): void {
   server.tool(
     "upkeep_stale_check",
     `The stale-task check over your projects: cards in progress that have not moved in ${IDLE_DAYS} days (an agent puts these back to Up next with a note; never a question), open cards with the same title in one project (the owner's to merge: with ask=true, one question per project in his inbox, never twice while one is open), and cards carried over from the old todo list, ${UNREVIEWED_DAYS}+ days old, that nobody has written on (counted, for an agent to sort). Moves nothing. Every run is recorded (upkeep_runs).`,
