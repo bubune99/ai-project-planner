@@ -10,6 +10,7 @@
  *
  * Wire-up: registerQueueTools(server) in registerPlannerTools. Each tool is classified in lib/agents/risk.ts.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { getMcpContextOrNull, getMcpUserId, requireMcpScope } from "@/lib/auth/mcp-context"
@@ -93,7 +94,7 @@ export async function openAnswers(userId: string, a: { projectId?: string | null
   return a.includeDone ? all : all.filter((i) => i.state !== "done")
 }
 
-export function registerQueueTools(server: any): void {
+export function registerQueueTools(server: ToolRegistry): void {
   server.tool(
     "queue_answers",
     "The owner's answers that have not been finished: not picked up by any agent, or picked up and still being worked. Call this at the start of a session and whenever the owner says he has answered; it does not depend on which folder asked. Then queue_claim each one that is yours or your project's.",

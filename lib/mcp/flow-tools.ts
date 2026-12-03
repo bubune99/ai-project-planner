@@ -11,6 +11,7 @@
  * Wire-up: registerFlowTools(server) in registerPlannerTools.
  */
 
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { getMcpUserId, requireMcpScope, requireMcpProjectWriteAccess, verifyMcpProjectAccess } from "@/lib/auth/mcp-context"
@@ -90,7 +91,7 @@ async function saveBody(doc: DocRow, body: string, userId: string): Promise<void
 const errorsOf = (flow: Flow) => validateFlow(flow).filter((i) => i.level === "error")
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function registerFlowTools(server: any): void {
+export function registerFlowTools(server: ToolRegistry): void {
   server.tool(
     "flow_get",
     "Read a flow (user journey) from a planner document's ```flow block: steps with ids like G3, who acts, the screen, and where each button leads. Returns contract issues too (errors block saving; warnings block marking it settled).",
@@ -112,9 +113,11 @@ export function registerFlowTools(server: any): void {
     "Replace a DRAFT or branch flow's ```flow block (keeps the prose around it). Refused on a main flow that is settled or later: propose a change with flow_branch instead. Contract errors (unknown step, wrong id prefix, reused retired id) are refused.",
     {
       documentId: z.string(),
-      flow: z.record(z.unknown()).describe("The whole flow object (id, version, status, actors, steps, retired?, branch?)"),
+      flow: z.record(z.string(), z.unknown()).describe("The whole flow object (id, version, status, actors, steps, retired?, branch?)"),
     },
-    async ({ documentId, flow }: { documentId: string; flow: Flow }) => {
+    async ({ documentId, flow: given }) => {
+      // The shape only promises an object; errorsOf(flow) below checks it against the flow contract.
+      const flow = given as unknown as Flow
       try {
         requireMcpScope("write")
         const userId = getMcpUserId()

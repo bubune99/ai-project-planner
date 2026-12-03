@@ -23,7 +23,7 @@ import { cardReferences, registerCardRefTools } from "./card-ref-tools"
 import { registerBlockerTools } from "./blocker-tools"
 import { registerUpkeepTools } from "./upkeep-tools"
 import { registerWorkChannelTools } from "./work-channel-tools"
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { resolveStepId } from "@/lib/mcp/resolve-step-id"
@@ -233,7 +233,7 @@ async function stepWriteError(stepId: string, projectId: string | undefined): Pr
   return projectWriteRoleError(stepProject)
 }
 
-export async function registerPlannerTools(server: McpServer): Promise<void> {
+export async function registerPlannerTools(server: ToolRegistry): Promise<void> {
     // ==========================================
     // Tool: planner_agent_guide — START HERE
     // The agent workflow contract. Call once at session start.

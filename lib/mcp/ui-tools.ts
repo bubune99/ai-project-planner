@@ -5,6 +5,7 @@
  *   go_to     — open a planner page or a project's tab.
  * Resolving logic is lib/ade/ui/control.ts + planner-units.ts, asserted in ui-tools.assert.ts.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { resolveUnit, notFound } from "@/lib/ade/ui/control"
 import { PLANNER_UNITS, PLANNER_UNIT_LABELS } from "@/lib/ade/ui/planner-units"
@@ -60,7 +61,7 @@ export function goTo(input: { where: string; projectId?: string; tab?: string })
   return { ok: false as const, error: `I can't find a page called “${input.where.slice(0, 40)}”. Pages: ${PAGES.map((p) => p.label).join(", ")}. For a project tab, give the projectId and one of: ${PROJECT_TABS.join(", ")}.` }
 }
 
-export function registerUiTools(server: any): void {
+export function registerUiTools(server: ToolRegistry): void {
   server.tool(
     "show_unit",
     `Point at a part of the app on the person's screen. Read-only: it changes nothing. The context lists the controls visible right now; use their labels. Known fixed parts: ${PLANNER_UNIT_LABELS}. Use mode "highlight" when you are working on or reviewing something; use "spotlight" ONLY to teach someone how to use the app (it dims the rest of the page and waits for them). Do not claim they saw it: say you pointed at it.`,
