@@ -289,6 +289,10 @@ export function describeChanges(before: FlowDoc, after: FlowDoc): string[] {
   group("use case", before.flows, after.flows, ["name", "lens", "who"], (x, y) => {
     for (const c of stepChanges(x, y)) out.push(`Use case "${y.name}": ${c.line}`)
     if (isReviewed(x) !== isReviewed(y)) out.push(isReviewed(y) ? `Marked use case "${y.name}" reviewed` : `Use case "${y.name}" is back to not reviewed`)
+    // A ship recorded as covered by its own proof (the owner's re-walk rule, card 0cb120f1). Without a line here the
+    // save found "nothing changed" and dropped it (staging, 2026-12-07).
+    const had = new Set((x.covered ?? []).map((c) => c.sha))
+    for (const c of y.covered ?? []) if (!had.has(c.sha)) out.push(`Use case "${y.name}": covered by ${c.sha.slice(0, 7)}'s own proof: ${c.why}`)
   })
   const had = new Set(before.flows.map((f) => f.id))
   for (const y of after.flows) if (!had.has(y.id) && !isReviewed(y)) out.push(`Use case "${y.name}" waits for the owner's review (proposed by ${proposedByOf(y)})`)

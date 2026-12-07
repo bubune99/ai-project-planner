@@ -296,4 +296,13 @@ ok("a use case keeps its covered-by-a-ship records and refuses a bad one (card 0
   assert.match(bad.errors.join(" "), /why/)
 })
 
+ok("a covered-by-a-ship record is a change that is saved and logged (card 0cb120f1; staging 2026-12-07 dropped it)", () => {
+  const before = copy(doc), after = copy(doc)
+  ;(after.flows[0] as any).covered = [{ sha: "abcdef1", why: "only the footer changed", at: "2026-12-07T10:00:00.000Z" }]
+  const lines = describeChanges(before, after)
+  assert.equal(lines.length, 1)
+  assert.match(lines[0], /covered by abcdef1's own proof: only the footer changed/)
+  assert.deepEqual(describeChanges(after, copy(after)), [], "the same record again is no change")
+})
+
 console.log(`\n${n} checks passed`)
