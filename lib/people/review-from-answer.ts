@@ -6,7 +6,7 @@
  */
 import { verifyProjectWriteAccess } from "@/lib/auth/auth-utils"
 import { reviewOnAnswer } from "@/lib/inbox"
-import { markReviewedFromInbox } from "./people-model"
+import { isReviewed, markReviewedFromInbox } from "./people-model"
 import { loadFlows, saveFlows } from "./store"
 
 /** The use cases marked reviewed by this answer (none when it is not a review question's yes). */
@@ -15,7 +15,8 @@ export async function markReviewedFromAnswer(input: unknown, option: string | nu
   const projectId = (input as { projectId?: unknown } | null)?.projectId
   if (!ids.length || typeof projectId !== "string" || !(await verifyProjectWriteAccess(projectId, userId))) return []
   const current = await loadFlows(projectId)
-  const marked = ids.filter((id) => current.doc.flows.some((f) => f.id === id))
+  // Only use cases still waiting: one he had already reviewed keeps how he reviewed it.
+  const marked = ids.filter((id) => current.doc.flows.some((f) => f.id === id && !isReviewed(f)))
   if (!marked.length) return []
   const doc = marked.reduce((d, id) => markReviewedFromInbox(d, id, questionId, at), current.doc)
   await saveFlows({ projectId, userId, raw: doc, baseVersion: current.version, actor: "owner" })
