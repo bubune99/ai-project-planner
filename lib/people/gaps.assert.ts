@@ -142,4 +142,14 @@ t("a use case covered by a ship's own proof has no changed-since-walk gap for th
   assert.deepEqual(kinds({ ...base, doc }), [], "the covered ship is no longer a gap")
 })
 
+t("a use case only an unapproved request names is planned: no walk or control is owed yet (2026-12-07)", () => {
+  const base = input({ walks: [] })
+  const name = base.doc.flows[0].name
+  assert.ok(kinds(base).includes("never-walked"))
+  const held = kinds({ ...base, requests: [{ id: "r1", title: "Build it", useCase: name, status: "requested" }] })
+  assert.ok(!held.includes("never-walked"), "waiting for the owner's approval: nothing to walk")
+  const approved = kinds({ ...base, requests: [{ id: "r1", title: "Build it", useCase: name, status: "pending" }] })
+  assert.ok(approved.includes("never-walked"), "approved and being built: owed again")
+})
+
 console.log(`people gaps: ${n} groups of checks passed`)
