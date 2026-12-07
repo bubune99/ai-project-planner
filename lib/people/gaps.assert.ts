@@ -134,4 +134,12 @@ t("a use case whose owner question is open: its gaps are his, naming the questio
   assert.equal(peopleGaps(input(stopped)).find((x) => x.kind === "stopped-short")!.who, "agent")
 })
 
+t("a use case covered by a ship's own proof has no changed-since-walk gap for that ship (card 0cb120f1)", () => {
+  const ships = [{ sha: "aaaaaaa1", env: "production", routes: ["/contact"], everywhere: false, at: "2026-11-24T09:00:00Z" }]
+  assert.deepEqual(kinds(input({ ships })), ["changed-since-walk"])
+  const base = input({ ships })
+  const doc = { ...base.doc, flows: base.doc.flows.map((f) => ({ ...f, covered: [{ sha: "aaaaaaa", why: "only another page's copy changed", at: "2026-11-25T09:00:00Z" }] })) }
+  assert.deepEqual(kinds({ ...base, doc }), [], "the covered ship is no longer a gap")
+})
+
 console.log(`people gaps: ${n} groups of checks passed`)

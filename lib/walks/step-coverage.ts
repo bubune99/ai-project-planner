@@ -52,7 +52,10 @@ export function walkCovers(flow: Pick<UseCase, "steps">, walk: Pick<CoverWalk, "
  * Each step's last walk and whether something shipped to its page since. A step walked by a walk that stopped short is
  * "stopped"; a ship to its page after its last walk makes it "changed"; never covered is "never".
  */
-export function flowCoverage(flow: Pick<UseCase, "id" | "steps">, walks: CoverWalk[], ships: Ship[]): FlowCover {
+export function flowCoverage(flow: Pick<UseCase, "id" | "steps"> & Pick<Partial<UseCase>, "covered">, walks: CoverWalk[], allShips: Ship[]): FlowCover {
+  // Ships the owner's re-walk rule marked as checked by their own proof for this use case (card 0cb120f1).
+  const proved = (flow.covered ?? []).map((c) => c.sha.toLowerCase())
+  const ships = allShips.filter((s) => !proved.some((c) => sameCommit(c, s.sha.toLowerCase())))
   const mine = walks.filter((w) => w.useCase === flow.id).sort((a, b) => b.at.localeCompare(a.at))
   const covered = mine.map((w) => ({ w, ids: new Set(walkCovers(flow, w)) }))
   const steps = stepsWithWay(flow).map(({ step, way }): StepCover => {

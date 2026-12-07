@@ -51,16 +51,41 @@ export interface UseCase {
   reviewed?: boolean
   /** What agents changed in its goal or steps since he last reviewed it, oldest first. */
   sinceReview?: string[]
+  /**
+   * Ships whose own proof stands for a walk of this use case: they touched its pages without altering what its steps
+   * do. Owner, 2026-12-07 (question 59da7ec8): "Re-walk only flows whose screens a change really altered; mark the rest
+   * as checked by the ship's own proof". A later ship to its pages counts again.
+   */
+  covered?: Covered[]
 }
+export interface Covered { sha: string; why: string; at: string; by?: string }
 export interface Area { id: string; route: string; name: string; ref?: ControlRef | null; does: Record<string, string> }
 export interface FlowDoc { people: Person[]; personas: Persona[]; flows: UseCase[]; areas: Area[] }
 
 /** Every step of a use case, the ways' included, in reading order. */
 export const everyStep = (flow: Pick<UseCase, "steps">): Step[] => flow.steps.flatMap((s) => [s, ...(s.ways ?? []).flatMap((w) => w.steps)])
 
+/** A use case's "checked by a ship's proof" records: a commit sha and why its screens were not altered. Newest kept. */
+function readCovered(raw: unknown, where: string, errors: string[]): Covered[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) { errors.push(`${where}: "covered" must be a list`); return [] }
+  const out: Covered[] = []
+  for (const c of raw) {
+    const o = (c && typeof c === "object" ? c : {}) as Record<string, unknown>
+    const sha = typeof o.sha === "string" ? o.sha.trim().toLowerCase() : ""
+    const why = typeof o.why === "string" ? o.why.replace(/\s+/g, " ").trim().slice(0, LIMITS.text) : ""
+    if (!/^[0-9a-f]{7,40}$/.test(sha)) { errors.push(`${where}: a "covered" entry needs a commit sha (7 to 40 hex characters)`); continue }
+    if (!why) { errors.push(`${where}: a "covered" entry needs why the ship's screens were not altered`); continue }
+    const at = typeof o.at === "string" && !Number.isNaN(Date.parse(o.at)) ? new Date(o.at).toISOString() : new Date(0).toISOString()
+    const by = typeof o.by === "string" ? o.by.trim().slice(0, LIMITS.name) : ""
+    out.push({ sha, why, at, ...(by ? { by } : {}) })
+  }
+  return out.slice(-LIMITS.covered)
+}
+
 export const emptyDoc = (): FlowDoc => ({ people: [], personas: [], flows: [], areas: [] })
 
-const LIMITS = { people: 20, personas: 40, flows: 80, steps: 40, areas: 80, text: 600, name: 60, since: 8 }
+const LIMITS = { people: 20, personas: 40, flows: 80, steps: 40, areas: 80, text: 600, name: 60, since: 8, covered: 40 }
 const PERSON_TEXT = ["name", "background", "wants", "context", "frustrations", "may", "mayNot", "basis"] as const
 
 /**
@@ -121,9 +146,10 @@ export function parseDoc(raw: unknown): { doc: FlowDoc; errors: string[] } {
     const proposedBy = text(o.proposedBy, `${where} "proposed by"`).slice(0, LIMITS.name)
     if (o.reviewed !== undefined && typeof o.reviewed !== "boolean") errors.push(`${where}: "reviewed" must be true or false`)
     const since = (Array.isArray(o.sinceReview) ? o.sinceReview : []).map((x) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, LIMITS.text) : "")).filter(Boolean).slice(-LIMITS.since)
+    const covered = readCovered(o.covered, where, errors)
     return {
       id: id(o.id, where, fIds), who, name: text(o.name, `${where} name`, true), lens: text(o.lens, `${where} lens`),
-      ...(proposedBy ? { proposedBy } : {}), ...(typeof o.reviewed === "boolean" ? { reviewed: o.reviewed } : {}), ...(since.length ? { sinceReview: since } : {}),
+      ...(proposedBy ? { proposedBy } : {}), ...(typeof o.reviewed === "boolean" ? { reviewed: o.reviewed } : {}), ...(since.length ? { sinceReview: since } : {}), ...(covered.length ? { covered } : {}),
       steps: arr(o.steps, "steps").map((s, k) => {
         const sw = `${where}, step ${k + 1}`, step = readStep(s, sw)
         if (obj(s).ways === undefined) return step

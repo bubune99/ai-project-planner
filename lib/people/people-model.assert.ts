@@ -283,4 +283,17 @@ ok("the owner marks a use case reviewed, which clears what changed, and can put 
   assert.equal(markReviewed(marked, "nothing", false), marked)
 })
 
+ok("a use case keeps its covered-by-a-ship records and refuses a bad one (card 0cb120f1)", () => {
+  const d = copy(doc)
+  ;(d.flows[0] as any).covered = [{ sha: "ABCDEF1", why: "  only the footer changed ", at: "2026-12-07T10:00:00Z", by: "agent" }]
+  const r = parseDoc(d)
+  assert.deepEqual(r.errors, [])
+  assert.deepEqual(r.doc.flows[0].covered, [{ sha: "abcdef1", why: "only the footer changed", at: "2026-12-07T10:00:00.000Z", by: "agent" }])
+  ;(d.flows[0] as any).covered = [{ sha: "nope", why: "x" }, { sha: "abcdef1" }]
+  const bad = parseDoc(d)
+  assert.equal(bad.errors.length, 2)
+  assert.match(bad.errors.join(" "), /commit sha/)
+  assert.match(bad.errors.join(" "), /why/)
+})
+
 console.log(`\n${n} checks passed`)
