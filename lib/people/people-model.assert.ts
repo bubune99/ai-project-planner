@@ -303,6 +303,7 @@ ok("a covered-by-a-ship record is a change that is saved and logged (card 0cb120
   assert.equal(lines.length, 1)
   assert.match(lines[0], /covered by abcdef1's own proof: only the footer changed/)
   assert.deepEqual(describeChanges(after, copy(after)), [], "the same record again is no change")
+  assert.deepEqual(describeChanges(after, before), [`Use case "${before.flows[0].name}": no longer covered by abcdef1's proof`], "taking one back out is a change too, so a wrong record can be undone")
 })
 
 console.log(`\n${n} checks passed`)

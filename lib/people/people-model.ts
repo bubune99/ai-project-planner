@@ -293,6 +293,8 @@ export function describeChanges(before: FlowDoc, after: FlowDoc): string[] {
     // save found "nothing changed" and dropped it (staging, 2026-12-07).
     const had = new Set((x.covered ?? []).map((c) => c.sha))
     for (const c of y.covered ?? []) if (!had.has(c.sha)) out.push(`Use case "${y.name}": covered by ${c.sha.slice(0, 7)}'s own proof: ${c.why}`)
+    const has = new Set((y.covered ?? []).map((c) => c.sha))
+    for (const c of x.covered ?? []) if (!has.has(c.sha)) out.push(`Use case "${y.name}": no longer covered by ${c.sha.slice(0, 7)}'s proof`)
   })
   const had = new Set(before.flows.map((f) => f.id))
   for (const y of after.flows) if (!had.has(y.id) && !isReviewed(y)) out.push(`Use case "${y.name}" waits for the owner's review (proposed by ${proposedByOf(y)})`)
