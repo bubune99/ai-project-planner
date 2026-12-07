@@ -57,6 +57,8 @@ export interface UseCase {
    * as checked by the ship's own proof". A later ship to its pages counts again.
    */
   covered?: Covered[]
+  /** Set when the owner marked it reviewed by answering an inbox review question yes (card 7d414c29). */
+  reviewedFrom?: { question: string; at: string }
 }
 export interface Covered { sha: string; why: string; at: string; by?: string }
 export interface Area { id: string; route: string; name: string; ref?: ControlRef | null; does: Record<string, string> }
@@ -147,9 +149,11 @@ export function parseDoc(raw: unknown): { doc: FlowDoc; errors: string[] } {
     if (o.reviewed !== undefined && typeof o.reviewed !== "boolean") errors.push(`${where}: "reviewed" must be true or false`)
     const since = (Array.isArray(o.sinceReview) ? o.sinceReview : []).map((x) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, LIMITS.text) : "")).filter(Boolean).slice(-LIMITS.since)
     const covered = readCovered(o.covered, where, errors)
+    const rf = o.reviewedFrom && typeof o.reviewedFrom === "object" ? (o.reviewedFrom as Record<string, unknown>) : null
+    const reviewedFrom = rf && typeof rf.question === "string" && /^[0-9a-f-]{8,36}$/.test(rf.question) && typeof rf.at === "string" && !Number.isNaN(Date.parse(rf.at)) ? { question: rf.question, at: new Date(rf.at).toISOString() } : undefined
     return {
       id: id(o.id, where, fIds), who, name: text(o.name, `${where} name`, true), lens: text(o.lens, `${where} lens`),
-      ...(proposedBy ? { proposedBy } : {}), ...(typeof o.reviewed === "boolean" ? { reviewed: o.reviewed } : {}), ...(since.length ? { sinceReview: since } : {}), ...(covered.length ? { covered } : {}),
+      ...(proposedBy ? { proposedBy } : {}), ...(typeof o.reviewed === "boolean" ? { reviewed: o.reviewed } : {}), ...(since.length ? { sinceReview: since } : {}), ...(covered.length ? { covered } : {}), ...(reviewedFrom && o.reviewed !== false ? { reviewedFrom } : {}),
       steps: arr(o.steps, "steps").map((s, k) => {
         const sw = `${where}, step ${k + 1}`, step = readStep(s, sw)
         if (obj(s).ways === undefined) return step
@@ -342,8 +346,8 @@ export const waitingForReview = (doc: Pick<FlowDoc, "flows">): UseCase[] => doc.
 
 /** A use case with its review fields written the one way they are stored: only what differs from "the owner's, reviewed". */
 function withReview(f: UseCase, proposedBy: string, reviewed: boolean, since: string[]): UseCase {
-  const { proposedBy: _p, reviewed: _r, sinceReview: _s, ...rest } = f
-  return { ...rest, ...(isOwnerName(proposedBy) ? {} : { proposedBy }), ...(reviewed ? {} : { reviewed: false, ...(since.length ? { sinceReview: since.slice(-LIMITS.since) } : {}) }) }
+  const { proposedBy: _p, reviewed: _r, sinceReview: _s, reviewedFrom, ...rest } = f
+  return { ...rest, ...(reviewed && reviewedFrom ? { reviewedFrom } : {}), ...(isOwnerName(proposedBy) ? {} : { proposedBy }), ...(reviewed ? {} : { reviewed: false, ...(since.length ? { sinceReview: since.slice(-LIMITS.since) } : {}) }) }
 }
 
 /**
@@ -362,6 +366,12 @@ export function goalOrStepChanges(x: UseCase, y: UseCase): string[] {
 export function markReviewed(doc: FlowDoc, flowId: string, reviewed: boolean): FlowDoc {
   if (!doc.flows.some((f) => f.id === flowId)) return doc
   return { ...doc, flows: doc.flows.map((f) => (f.id === flowId ? withReview(f, proposedByOf(f), reviewed, []) : f)) }
+}
+
+/** The owner's yes to an inbox review question: the use case marked reviewed, saying which question and when (card 7d414c29). */
+export function markReviewedFromInbox(doc: FlowDoc, flowId: string, question: string, at: string): FlowDoc {
+  const marked = markReviewed(doc, flowId, true)
+  return { ...marked, flows: marked.flows.map((f) => (f.id === flowId ? { ...f, reviewedFrom: { question, at } } : f)) }
 }
 
 /**
@@ -403,7 +413,9 @@ export function settleReview(before: FlowDoc, sent: FlowDoc, by: { actor: "owner
     const changed = goalOrStepChanges(x, y), reviewed = isReviewed(x) && !changed.length
     // What changed is kept only for a use case he had reviewed; one he has never reviewed is new to him as a whole.
     const since = isReviewed(x) || x.sinceReview?.length ? [...(x.sinceReview ?? []), ...changed.map((c) => `${Name} ${c}`)] : []
-    return withReview(y, proposedByOf(x), reviewed, since)
+    // Only the owner's inbox answer records where a review came from; an agent's save keeps what was there.
+    const { reviewedFrom: _f, ...sentRest } = y
+    return withReview({ ...sentRest, ...(x.reviewedFrom ? { reviewedFrom: x.reviewedFrom } : {}) }, proposedByOf(x), reviewed, since)
   }) }
 }
 

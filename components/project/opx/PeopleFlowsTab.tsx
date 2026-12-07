@@ -19,7 +19,7 @@ import { Shots, type Piece } from "./ChecksTab"
 import { stableUrls, type Kept } from "@/lib/gates/stable-urls"
 import { UseCaseFlow } from "./UseCaseFlow"
 import { pathsOf } from "@/lib/people/branches"
-import { Failed, Loading, Seg, ago, useJson } from "./shared"
+import { Failed, Loading, Seg, ago, fmtDate, useJson } from "./shared"
 import { PeopleGaps } from "./PeopleGaps"
 import type { FlowCover } from "@/lib/walks/step-coverage"
 
@@ -334,7 +334,7 @@ export function PeopleFlowsTab({ projectId }: { projectId: string }) {
             <div className="opx-pf-ways" data-testid="use-case-review">
               <small>Proposed by {proposedByOf(flow) === OWNER ? (can ? "you" : "the owner") : proposedByOf(flow)}</small>
               {isReviewed(flow)
-                ? <><span className="opx-pf-tag">{can ? "Reviewed by you" : "Reviewed by the owner"}</span>{can && <button type="button" className="opx-btn sm" aria-label={`Mark "${flow.name}" not reviewed`} onClick={() => edit((d) => { d.flows = markReviewed(d, flow.id, false).flows })}>Mark not reviewed</button>}</>
+                ? <><span className="opx-pf-tag">{can ? "Reviewed by you" : "Reviewed by the owner"}{flow.reviewedFrom ? ` from the inbox, ${fmtDate(flow.reviewedFrom.at)}` : ""}</span>{can && <button type="button" className="opx-btn sm" aria-label={`Mark "${flow.name}" not reviewed`} onClick={() => edit((d) => { d.flows = markReviewed(d, flow.id, false).flows })}>Mark not reviewed</button>}</>
                 : <><span className="opx-pf-tag">{can ? "Waiting for your review" : "Waiting for the owner's review"}</span>{can && <button type="button" className="opx-btn sm" aria-label={`Mark "${flow.name}" reviewed`} onClick={() => edit((d) => { d.flows = markReviewed(d, flow.id, true).flows })}>Mark reviewed</button>}</>}
             </div>
             {!isReviewed(flow) && (flow.sinceReview?.length ?? 0) > 0 && (

@@ -4331,11 +4331,13 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
         projectId: z.string().optional().describe("Project this is about (defaults to the active project, if any)"),
         stepId: z.string().optional().describe("The card this question holds up. The card moves to Blocked, naming the question, and returns to Up next when the owner answers. Leave out when no card waits on the answer."),
         useCase: z.string().max(120).optional().describe("The People and flows use case (its id) this question holds up. While it is open, that use case's gaps are listed as the owner's, naming this question, not as agents' work."),
+        useCases: z.array(z.string().min(1).max(120)).max(20).optional().describe("More use case ids the same question holds up"),
+        reviewYes: z.string().max(120).optional().describe("For a question asking the owner to review use cases: the option that means they are right, word for word. Answering exactly that marks every named use case (useCase, useCases) reviewed as his own act; any other answer leaves them waiting."),
         askedBy: z.string().optional().describe("Your stable agent name, shown on the card and used to route the answer back (e.g. claude-code@planner)"),
         askedFrom: z.string().optional().describe("Where you are working: the folder or machine. Lets the answer find you, or your project, later"),
         images: z.array(z.object({ base64: z.string(), caption: z.string().optional(), option: z.string().optional().describe("The exact words of the option this picture shows: the card then shows that option as its picture, and pressing the picture chooses it. For a matter of taste, mock each option on the live page in your own tab and send one picture per option."), current: z.boolean().optional().describe("This picture shows how it is now; shown first, marked as the current one") })).optional().describe("Up to 4 pictures that show what you are asking about (PNG, JPEG or WebP as base64, each under 1.5 MB, 3 MB together). Crop to the part that matters; give each a short caption."),
       },
-      async ({ question, options, context, projectId, stepId, useCase, askedBy, askedFrom, images }) => {
+      async ({ question, options, context, projectId, stepId, useCase, useCases, reviewYes, askedBy, askedFrom, images }) => {
         try {
           requireMcpScope("write")
           const userId = getMcpUserId()
@@ -4345,8 +4347,16 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
             const stepError = await stepWriteError(stepId, pid)
             if (stepError) return mcpError(stepError)
           }
-          const built = buildQuestionInput({ question, options, context, projectId: pid, stepId, useCase })
+          const built = buildQuestionInput({ question, options, context, projectId: pid, stepId, useCase, useCases, reviewYes })
           if (!built.ok) return mcpError(built.error)
+          // A review question names real use cases: a mistyped id would leave the owner's yes marking nothing.
+          if (built.value.input.reviewYes && pid) {
+            const { loadFlows } = await import("@/lib/people/store")
+            const { questionUseCases } = await import("@/lib/inbox")
+            const known = new Set((await loadFlows(pid)).doc.flows.map((f) => f.id))
+            const unknown = questionUseCases(built.value.input).filter((u) => !known.has(u))
+            if (unknown.length) return mcpError(`No use case ${unknown.map((u) => `"${u}"`).join(", ")} in this project's People and flows. Its use cases: ${[...known].join(", ")}`)
+          }
           // Pictures for context (owner, 2026-11-16). Checked first, stored before the question exists, so a
           // question never points at a picture that is not there.
           const { readPictures, pictureKey } = await import("@/lib/inbox/pictures")
