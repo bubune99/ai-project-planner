@@ -82,7 +82,7 @@
   },
   "pnpm": {
     "overrides": {
-      "dompurify": ">=3.4.17 <4",
+      "dompurify": ">=3.5.1 <4",
       "fast-xml-parser": ">=5.7.0 <6",
       "proxy-addr": ">=2.0.8 <3",
       "@hono/node-server": ">=1.19.15 <2",
