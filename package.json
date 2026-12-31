@@ -108,7 +108,10 @@
       "ws@8": ">=8.21.0 <9",
       "prosemirror-model": "^1.25.12",
       "sharp": ">=0.35.5 <1",
-      "@vercel/cli-config>zod": "^4.6.6"
+      "@vercel/cli-config>zod": "^4.6.6",
+      "yaml@>=2.0.0 <2.8.3": ">=2.8.3 <3.0.0",
+      "@ai-sdk/provider-utils@>=3.0.0 <3.0.28": ">=3.0.28 <4.0.0",
+      "postcss-selector-parser@>=6.0.0 <6.1.6": ">=6.1.6 <7.0.0"
     }
   }
 }
