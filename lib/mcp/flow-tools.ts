@@ -11,6 +11,7 @@
  * Wire-up: registerFlowTools(server) in registerPlannerTools.
  */
 
+import { bestFrames } from "@/lib/flows/best-frames"
 import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
@@ -386,12 +387,7 @@ export function registerFlowTools(server: ToolRegistry): void {
           ORDER BY step, captured_at DESC
         `) as { id: string; step: string; kind: string; passed: boolean | null; blob_key: string | null; url: string | null; captured_at: string }[]
         const { getSignedDownloadUrl } = await import("@/lib/storage/r2-client")
-        const rank = (f: (typeof rows)[number]) => (f.kind === "screenshot" && f.passed ? 3 : f.kind === "mockup" ? 2 : f.kind === "wireframe" ? 1 : 0)
-        const best = new Map<string, string>()
-        for (const f of rows) {
-          const cur = rows.find((x) => x.id === best.get(f.step))
-          if (!cur || rank(f) > rank(cur)) best.set(f.step, f.id)
-        }
+        const best = new Map([...bestFrames(rows)].map(([step, f]) => [step, f.id]))
         const frames = await Promise.all(
           rows.map(async (f) => ({ ...f, best: best.get(f.step) === f.id, imageUrl: f.blob_key ? await getSignedDownloadUrl(f.blob_key, 3600) : f.url })),
         )

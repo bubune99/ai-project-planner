@@ -11,6 +11,7 @@
  * Pure: no React, no database, no clock. Checked by people-model.assert.ts.
  */
 import { CONTENT_KINDS, allChecks, checkState, type Checklist, type Control, type Result, type View } from "../gates/gate-model"
+import { isPageOf, pageForStep } from "./page-for-step"
 
 /** A control named by what it is, so the link survives a rescan that renumbers the page. */
 export interface ControlRef { route: string; view: string; kind: string; label: string }
@@ -237,9 +238,9 @@ export function controlState(page: PageRecord, n: number): Exclude<StepState, "u
 
 export function stepState(pages: Record<string, PageRecord | undefined>, step: Step): StepState {
   if (!step.ref) return "unbuilt"
-  const page = pages[step.ref.route], hit = page && findControl(page.list, step.ref)
-  if (!page || !hit) return "missing"
-  return controlState(page, hit.control.n)
+  const at = pageForStep(pages, step.ref.route, (p) => !!findControl(p.list, step.ref)), hit = at?.found && findControl(at.page.list, step.ref)
+  if (!at || !hit) return "missing"
+  return controlState(at.page, hit.control.n)
 }
 
 export interface FlowScore { n: number; ok: number; bad: number; open: number; gap: number }
@@ -252,7 +253,7 @@ export function scoreFlow(pages: Record<string, PageRecord | undefined>, flow: U
 /** Controls on a page that no use case reaches. Each is part of a journey nobody wrote down, or something nobody needs. */
 export function orphans(route: string, list: Checklist, doc: FlowDoc): { view: View; control: Control }[] {
   const used = new Set<number>()
-  for (const f of doc.flows) for (const s of everyStep(f)) { const hit = s.ref?.route === route ? findControl(list, s.ref) : null; if (hit) used.add(hit.control.n) }
+  for (const f of doc.flows) for (const s of everyStep(f)) { const hit = s.ref && isPageOf(s.ref.route, route) ? findControl(list, s.ref) : null; if (hit) used.add(hit.control.n) }
   return list.views.flatMap((view) => view.controls.filter((c) => !CONTENT_KINDS.has(c.kind) && !used.has(c.n)).map((control) => ({ view, control })))
 }
 

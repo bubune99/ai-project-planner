@@ -35,6 +35,11 @@ ok("a link to a page nobody scanned loads nothing for it", () => {
   assert.deepEqual(pagesToLoad(pages.slice(0, 2), doc(["/gone"]), null), ["p0", "p1"])
 })
 
+ok("a step that names a kind of page loads the records of it that were scanned", () => {
+  const many = [...pages, { id: "rec", route: "/o/cmx1" }]
+  assert.ok(pagesToLoad(many, doc(["/o/[ref]"]), null).slice(0, 1).includes("rec"))
+})
+
 ok("nothing to load without pages", () => {
   assert.deepEqual(pagesToLoad(undefined, doc(["/r1"]), null), [])
 })

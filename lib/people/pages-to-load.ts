@@ -4,6 +4,8 @@
  * picker. Pure; checked by pages-to-load.assert.ts.
  */
 
+import { scannedRoutesOf } from "./page-for-step"
+
 export const BROWSE_PAGES = 8
 
 interface PageRef { id: string; route: string }
@@ -12,9 +14,10 @@ interface DocLike { flows: ReadonlyArray<{ steps: ReadonlyArray<{ ref?: { route:
 export function pagesToLoad(pages: ReadonlyArray<PageRef> | undefined, doc: DocLike | undefined, current: string | null): string[] {
   if (!pages?.length) return []
   const byRoute = new Map(pages.map((p) => [p.route, p.id]))
+  const routes = pages.map((p) => p.route)
   const out: string[] = []
   const add = (id: string | undefined) => { if (id && !out.includes(id)) out.push(id) }
-  for (const f of doc?.flows ?? []) for (const s of f.steps) if (s.ref) add(byRoute.get(s.ref.route))
+  for (const f of doc?.flows ?? []) for (const s of f.steps) if (s.ref) for (const r of scannedRoutesOf(s.ref.route, routes)) add(byRoute.get(r))
   if (current) add(byRoute.get(current))
   const linked = out.length
   for (const p of pages) { if (out.length - linked >= BROWSE_PAGES) break; if (!out.includes(p.id)) add(p.id) }

@@ -13,7 +13,7 @@ import { branchLayout, isChoice } from "@/lib/people/branches"
 import type { Step } from "@/lib/people/people-model"
 
 // A type, not an interface: the drawing library asks for data that is a plain record.
-export type FlowStep = { id: string; does: string; expects: string; state: string; dot: string; picture: React.CSSProperties | null; noPicture: string; tag?: string | null; out?: boolean; n?: string }
+export type FlowStep = { id: string; does: string; expects: string; state: string; dot: string; picture: React.CSSProperties | null; noPicture: string; pictureNote?: string | null; tag?: string | null; out?: boolean; n?: string }
 
 const W = 280, H = 250
 const SIDES: Record<Side, Position> = { t: Position.Top, r: Position.Right, b: Position.Bottom, l: Position.Left }
@@ -27,7 +27,7 @@ function StepBox({ data }: NodeProps<Node<StepData>>) {
         <Handle key={`s${k}`} id={k} type="source" position={SIDES[k]} isConnectable={false} />,
         <Handle key={`t${k}`} id={k} type="target" position={SIDES[k]} isConnectable={false} />,
       ])}
-      <div className="opx-ucf-pic" style={data.picture ?? undefined}>{data.picture ? null : data.noPicture}</div>
+      <div className="opx-ucf-pic" style={data.picture ?? undefined}>{data.picture ? (data.pictureNote && <span className="opx-pf-picnote">{data.pictureNote}</span>) : data.noPicture}</div>
       <b><span className="opx-pf-num">{data.n}</span>{data.does}</b>
       {data.expects && <span className="opx-ucf-exp">{data.expects}</span>}
       <div className="opx-ucf-foot"><span className={`opx-pf-dot ${data.dot}`} />{data.state}{data.tag && <span className="opx-pf-tag">{data.tag}</span>}</div>
