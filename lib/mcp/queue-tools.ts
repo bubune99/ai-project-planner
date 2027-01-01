@@ -76,9 +76,14 @@ async function load(questionId: string, userId: string): Promise<JobRow | null> 
   return j ?? null
 }
 
-/** Answered items that are not finished, newest answer first. Shared with GET /api/inbox?view=answered. */
+/**
+ * Answered items that are not finished, newest answer first. Shared with GET /api/inbox/answered.
+ * Looks back a year unless told otherwise: an answer nobody acted on must not drop out of sight for being old
+ * (2027-01-01: the 30-day default hid "Yes, release both" from every agent and from the owner's own list).
+ * Finished ones are left out in the query, so they cannot use up the 300 rows.
+ */
 export async function openAnswers(userId: string, a: { projectId?: string | null; sinceDays?: number; includeDone?: boolean } = {}) {
-  const days = Math.min(Math.max(a.sinceDays ?? 30, 1), 365)
+  const days = Math.min(Math.max(a.sinceDays ?? 365, 1), 365)
   const rows = (await sql`
     SELECT j.id, j.title, j.status, j.assigned_to, j.input, j.metadata, j.result, j.unlock_note, j.unlock_prompt, j.unlock_resolved_at, j.created_at,
            c.action AS pc_action, c.item->>'label' AS pc_label, c.route AS pc_route, c.status AS pc_status, c.decided_at AS pc_decided_at
@@ -87,6 +92,7 @@ export async function openAnswers(userId: string, a: { projectId?: string | null
     WHERE j.created_by = ${userId} AND j.unlock_prompt IS NOT NULL AND j.status NOT IN ('awaiting-unlock', 'cancelled', 'failed')
       AND j.unlock_resolved_at > now() - (${days}::int * interval '1 day')
       AND (${a.projectId ?? null}::text IS NULL OR j.input->>'projectId' = ${a.projectId ?? null})
+      AND (${a.includeDone === true}::boolean OR COALESCE(j.metadata->>'doneAt', '') = '')
     ORDER BY j.unlock_resolved_at DESC LIMIT 300
   `) as (JobRow & Partial<PlanChange>)[]
   const now = Date.now()
@@ -101,7 +107,7 @@ export function registerQueueTools(server: ToolRegistry): void {
     {
       projectId: z.string().optional().describe("Only answers for this project"),
       state: z.enum(["unclaimed", "claimed", "all"]).optional().describe("Default: unclaimed and claimed (everything not finished)"),
-      sinceDays: z.number().int().optional().describe("How far back to look (default 30)"),
+      sinceDays: z.number().int().optional().describe("How far back to look, in days (default 365, the most)"),
     },
     async ({ projectId, state, sinceDays }: { projectId?: string; state?: "unclaimed" | "claimed" | "all"; sinceDays?: number }) => {
       try {

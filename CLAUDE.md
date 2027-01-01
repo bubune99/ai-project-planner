@@ -211,6 +211,10 @@ see in the UI and that is wrong." Since migration 071 (main d7019fe) the project
   note's leading words are the link: change them in far-gates `lib-cards.mjs` and the check here together.
 - **Features are proposed** with `propose_feature` (goal, what, deliverable, proof, why) into Requests; nothing is built
   before the owner approves it.
+- **A lesson is sorted, not left.** `gates learned` files each one as a pending job titled "Intake: ...". Read them in full
+  with `lessons_waiting`, save what holds as a draft statement, a check or a card, then record every one with
+  `lessons_sort` (rules: `lib/upkeep/lessons.ts`). `list_agent_jobs` puts waiting lessons after work, because the plugin
+  reads only the newest 30 jobs and lessons had hidden the cards the owner sent.
 - **`todos` is the owner's own list**: only actions only he can do. Migrations 056–058 copied 432 to-dos into steps
   (`project_steps.source_todo_id`, `todos.step_id`); those copies are being taken off his list (card 5e494913).
 - The `feature_requests` table (0 rows) is an older attempt and is not used by the board.

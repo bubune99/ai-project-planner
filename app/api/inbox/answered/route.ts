@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const auth = await getAuthContext()
     if (!auth) return errorResponse(ErrorCodes.UNAUTHORIZED, "Authentication required", 401)
     const all = request.nextUrl.searchParams.get("all") === "1"
-    const items = await openAnswers(auth.userId, { includeDone: all, sinceDays: all ? 14 : 30 })
+    const items = await openAnswers(auth.userId, { includeDone: all, sinceDays: all ? 14 : undefined })
     const names = new Map<string, string>()
     const ids = Array.from(new Set(items.map((i) => i.projectId).filter(Boolean) as string[]))
     if (ids.length) {
