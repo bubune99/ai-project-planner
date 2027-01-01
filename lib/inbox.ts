@@ -189,3 +189,13 @@ export function addQuestionUseCases(input: unknown, more: string[]): string[] {
   const had = questionUseCases(input)
   return [...new Set([...had, ...more.map((u) => u.trim()).filter(Boolean)])]
 }
+
+/** What a waiting question offers and explains, for a list. Empty for a paused job, which has neither. */
+export function questionParts(row: { input?: unknown }): { options?: string[]; context?: string; project_id?: string } {
+  const item = toInboxItem({ id: "", ...row }, {})
+  return {
+    ...(item.options.length ? { options: item.options } : {}),
+    ...(item.context ? { context: item.context } : {}),
+    ...(item.projectId ? { project_id: item.projectId } : {}),
+  }
+}

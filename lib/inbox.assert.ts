@@ -2,7 +2,7 @@
  * Assertions for lib/inbox.ts. Run: npx -y tsx@4.23.15 lib/inbox.assert.ts
  * (not the pinned tsx 4.21.0 — see CLAUDE.md).
  */
-import { reviewOnAnswer, questionUseCases, addQuestionUseCases, buildQuestionInput, toInboxItem, resolveAnswer, statusAfterAnswer, cardOfQuestion, MAX_OPTIONS } from "./inbox"
+import { questionParts, reviewOnAnswer, questionUseCases, addQuestionUseCases, buildQuestionInput, toInboxItem, resolveAnswer, statusAfterAnswer, cardOfQuestion, MAX_OPTIONS } from "./inbox"
 
 let pass = 0, fail = 0
 function eq(name: string, got: unknown, want: unknown) {
@@ -103,6 +103,12 @@ eq("naming more keeps the earlier ones", addQuestionUseCases({ useCase: "a", use
   eq("a written reply marks nothing", reviewOnAnswer(input, null), [])
   eq("a question that is not a review marks nothing", reviewOnAnswer({ kind: "question", options: ["Yes", "No"], useCase: "u1" }, "Yes"), [])
 }
+
+// A waiting question in a list carries its choices and its background.
+eq("a question's parts", questionParts({ input: { kind: "question", options: ["Yes", "No"], context: "Found two", projectId: "p1" } }), { options: ["Yes", "No"], context: "Found two", project_id: "p1" })
+eq("stored as text", questionParts({ input: '{"kind":"question","options":["A","B"]}' }), { options: ["A", "B"] })
+eq("a paused job has none", questionParts({ input: { anything: 1 } }), {})
+eq("no input at all", questionParts({}), {})
 
 console.log(`${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)
