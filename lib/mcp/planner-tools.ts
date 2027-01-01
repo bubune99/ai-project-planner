@@ -3533,7 +3533,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
     // ==========================================
     server.tool(
       "list_agent_jobs",
-      "List agent jobs (tasks assigned to AI agents) with optional filters.",
+      "List agent jobs (tasks assigned to AI agents) with optional filters, newest first. Lessons waiting to be sorted (titled Intake:) come after all other jobs; read those with lessons_waiting.",
       {
         status: z.enum(["pending", "claimed", "in_progress", "completed", "failed", "cancelled"]).optional().describe("Filter by status"),
         agentId: z.string().optional().describe("Filter by agent"),
@@ -3554,7 +3554,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
               ${status ? sql`AND j.status = ${status}` : sql``}
               ${agentId ? sql`AND j.assigned_to = ${agentId}` : sql``}
               ${projectId ? sql`AND j.input->>'projectId' = ${projectId}` : sql``}
-            ORDER BY j.created_at DESC
+            ORDER BY (j.status = 'pending' AND j.title LIKE 'Intake:%'), j.created_at DESC
             LIMIT ${actualLimit}
           `
 
