@@ -17,6 +17,7 @@ import { registerCatchupTools } from "./catchup-tools"
 import { registerUiTools } from "./ui-tools"
 import { registerFlowTools } from "./flow-tools"
 import { registerGateTools } from "./gate-tools"
+import { registerPictureTools } from "./picture-tools"
 import { registerDirectionTools } from "./direction-tools"
 import { registerQueueTools } from "./queue-tools"
 import { cardReferences, registerCardRefTools } from "./card-ref-tools"
@@ -51,7 +52,7 @@ import {
   listSourcesForStep,
   listSourcesForJob,
 } from "@/lib/db/backbone"
-import { addQuestionUseCases, buildQuestionInput } from "@/lib/inbox"
+import { addQuestionUseCases, buildQuestionInput, questionParts } from "@/lib/inbox"
 import { notifyOwner } from "@/lib/notify/owner"
 import { holdCardForQuestion } from "@/lib/work/question-hold"
 import { visibleStepPredicate } from "@/lib/db/agent-task-access"
@@ -4291,7 +4292,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
 
     server.tool(
       "list_awaiting_unlocks",
-      "Owner query: list all agent jobs currently in status 'awaiting-unlock'. This is 'what's waiting for me?'.",
+      "Owner query: list all agent jobs currently in status 'awaiting-unlock'. This is 'what's waiting for me?'. Each question comes with its options and context.",
       {
         limit: z.number().optional().describe("Max results (default: 50)"),
       },
@@ -4304,6 +4305,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
               id: j.id,
               title: j.title,
               unlock_prompt: j.unlock_prompt,
+              ...questionParts(j),
               parent_step_id: j.parent_step_id,
               worker_id: j.worker_id,
               created_at: j.created_at,
@@ -7334,6 +7336,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
   // Flow-first planning: flows, branches, owner-approved merges, button checks (lib/mcp/flow-tools.ts)
   registerFlowTools(server)
   registerGateTools(server)
+  registerPictureTools(server)
   // Direction: how the owner wants each kind of decision made (lib/mcp/direction-tools.ts)
   registerDirectionTools(server)
   registerQueueTools(server)

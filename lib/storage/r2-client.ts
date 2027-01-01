@@ -175,6 +175,15 @@ export async function getSignedUploadUrl(
   return getSignedUrl(r2Client, command, { expiresIn });
 }
 
+/** Read a stored file into memory. Refuses one over maxBytes, so a stray large file is never loaded. */
+export async function readFromR2(key: string, maxBytes: number): Promise<Buffer> {
+  validateConfig();
+  const out = await r2Client.send(new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+  if (!out.Body) throw new Error("The stored file is empty");
+  if ((out.ContentLength ?? 0) > maxBytes) throw new Error("The stored file is too large to read");
+  return Buffer.from(await out.Body.transformToByteArray());
+}
+
 /**
  * Check if a file exists in R2
  */

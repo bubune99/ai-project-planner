@@ -60,6 +60,7 @@
     "react-dom": "^19.2.0",
     "react-markdown": "latest",
     "remark-gfm": "latest",
+    "sharp": "^0.35.5",
     "sonner": "^1.7.4",
     "streamdown": "^1.6.10",
     "tailwind-merge": "^2.5.5",
