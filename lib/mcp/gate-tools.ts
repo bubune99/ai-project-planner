@@ -8,6 +8,7 @@
  *
  * Wire-up: registerGateTools(server) in registerPlannerTools.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { getMcpUserId, requireMcpProjectWriteAccess, requireMcpScope, verifyMcpProjectAccess } from "@/lib/auth/mcp-context"
 import { attachImage, getChecklist, listPages, loadPage, recordResults, saveChecklist, sweepGateImages, type ChecklistRow } from "@/lib/gates/store"
@@ -55,7 +56,7 @@ async function loadForWrite(checklistId: string): Promise<ChecklistRow | string>
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function registerGateTools(server: any): void {
+export function registerGateTools(server: ToolRegistry): void {
   server.tool(
     "gate_save_checklist",
     "Save the checklist for one page of a project: its views (the page, and each menu, dialog or panel that opens from it), every control in each view, and for each control its workflows and the states to check them in. Saving an unchanged list keeps its verdicts; a changed list starts a new version and reports which controls appeared and which are gone. Returns the line to follow next.",

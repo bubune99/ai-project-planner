@@ -2,7 +2,7 @@
  * Assertions for lib/inbox.ts. Run: npx -y tsx@4.23.15 lib/inbox.assert.ts
  * (not the pinned tsx 4.21.0 — see CLAUDE.md).
  */
-import { questionUseCases, addQuestionUseCases, buildQuestionInput, toInboxItem, resolveAnswer, statusAfterAnswer, cardOfQuestion, MAX_OPTIONS } from "./inbox"
+import { reviewOnAnswer, questionUseCases, addQuestionUseCases, buildQuestionInput, toInboxItem, resolveAnswer, statusAfterAnswer, cardOfQuestion, MAX_OPTIONS } from "./inbox"
 
 let pass = 0, fail = 0
 function eq(name: string, got: unknown, want: unknown) {
@@ -88,6 +88,21 @@ eq("useCase and useCases together, no repeats", questionUseCases({ useCase: "a",
 eq("nothing named", questionUseCases({ kind: "question" }), [])
 eq("not an object", questionUseCases(null), [])
 eq("naming more keeps the earlier ones", addQuestionUseCases({ useCase: "a", useCases: ["b"] }, ["c", "b"]), ["a", "b", "c"])
+
+// ── a review question: an inbox yes marks the use cases it names reviewed (card 7d414c29) ──
+{
+  const r = buildQuestionInput({ question: "Are these two use cases right?", options: ["Yes, they're right", "Not yet"], projectId: "p1", useCase: "u1", useCases: ["u2", "u1"], reviewYes: "Yes, they're right" })
+  eq("review question keeps its use cases and its yes", r.ok && { useCases: questionUseCases(r.value.input), reviewYes: r.value.input.reviewYes }, { useCases: ["u1", "u2"], reviewYes: "Yes, they're right" })
+  const bad = buildQuestionInput({ question: "Right?", options: ["Yes", "No"], projectId: "p1", useCase: "u1", reviewYes: "Sure" })
+  eq("reviewYes must be one of the options", bad.ok ? null : bad.error, 'reviewYes must be one of the options, word for word')
+  const none = buildQuestionInput({ question: "Right?", options: ["Yes", "No"], projectId: "p1", reviewYes: "Yes" })
+  eq("reviewYes needs a use case", none.ok ? null : none.error, "a review question names the use cases it asks about (useCase or useCases)")
+  const input = r.ok ? r.value.input : {}
+  eq("the yes marks every named use case", reviewOnAnswer(input, "Yes, they're right"), ["u1", "u2"])
+  eq("any other answer marks nothing", reviewOnAnswer(input, "Not yet"), [])
+  eq("a written reply marks nothing", reviewOnAnswer(input, null), [])
+  eq("a question that is not a review marks nothing", reviewOnAnswer({ kind: "question", options: ["Yes", "No"], useCase: "u1" }, "Yes"), [])
+}
 
 console.log(`${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

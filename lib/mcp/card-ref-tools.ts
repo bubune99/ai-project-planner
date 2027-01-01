@@ -9,6 +9,7 @@
  * Rules: lib/work/card-refs.ts and lib/work/card-view.ts (pure, with checks). Wire-up: registerCardRefTools(server)
  * in registerPlannerTools. Each tool is classified in lib/agents/risk.ts.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { getMcpUserId, requireMcpProjectWriteAccess, requireMcpScope } from "@/lib/auth/mcp-context"
@@ -48,7 +49,7 @@ async function saveMeta(id: string, metadata: Record<string, unknown>) {
 
 const ORIGIN = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || ""
 
-export function registerCardRefTools(server: any) {
+export function registerCardRefTools(server: ToolRegistry) {
   server.tool(
     "add_task_reference",
     "Put a picture, a code sample or a code reference on a card, kept for as long as the card (not the 3-day evidence pictures). kind 'picture': base64 (PNG, JPEG or WebP, up to 1.5 MB) and a caption, e.g. a mock-up or a before/after capture. kind 'code': code and a title (a file name sets the language), e.g. the mock-up's script. kind 'link': a github.com link, or repo ('owner/name') with path, optional lines ('12-30') and ref (branch or commit). A build agent reads them with get_card. Requires write access.",

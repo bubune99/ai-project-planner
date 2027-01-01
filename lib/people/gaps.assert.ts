@@ -134,4 +134,22 @@ t("a use case whose owner question is open: its gaps are his, naming the questio
   assert.equal(peopleGaps(input(stopped)).find((x) => x.kind === "stopped-short")!.who, "agent")
 })
 
+t("a use case covered by a ship's own proof has no changed-since-walk gap for that ship (card 0cb120f1)", () => {
+  const ships = [{ sha: "aaaaaaa1", env: "production", routes: ["/contact"], everywhere: false, at: "2026-11-24T09:00:00Z" }]
+  assert.deepEqual(kinds(input({ ships })), ["changed-since-walk"])
+  const base = input({ ships })
+  const doc = { ...base.doc, flows: base.doc.flows.map((f) => ({ ...f, covered: [{ sha: "aaaaaaa", why: "only another page's copy changed", at: "2026-11-25T09:00:00Z" }] })) }
+  assert.deepEqual(kinds({ ...base, doc }), [], "the covered ship is no longer a gap")
+})
+
+t("a use case only an unapproved request names is planned: no walk or control is owed yet (2026-12-07)", () => {
+  const base = input({ walks: [] })
+  const name = base.doc.flows[0].name
+  assert.ok(kinds(base).includes("never-walked"))
+  const held = kinds({ ...base, requests: [{ id: "r1", title: "Build it", useCase: name, status: "requested" }] })
+  assert.ok(!held.includes("never-walked"), "waiting for the owner's approval: nothing to walk")
+  const approved = kinds({ ...base, requests: [{ id: "r1", title: "Build it", useCase: name, status: "pending" }] })
+  assert.ok(approved.includes("never-walked"), "approved and being built: owed again")
+})
+
 console.log(`people gaps: ${n} groups of checks passed`)

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import type { Checklist, Result } from "../gates/gate-model"
-import { areaMeaning, cellKind, controlState, describeChanges, emptyDoc, findControl, freshId, isReviewed, markReviewed, orphans, parseDoc, proposedByOf, reviewRefusals, scoreFlow, settleReview, shiftSpan, shiftSpans, stepState, waitingForReview, type FlowDoc, type PageRecord } from "./people-model"
+import { markReviewedFromInbox, areaMeaning, cellKind, controlState, describeChanges, emptyDoc, findControl, freshId, isReviewed, markReviewed, orphans, parseDoc, proposedByOf, reviewRefusals, scoreFlow, settleReview, shiftSpan, shiftSpans, stepState, waitingForReview, type FlowDoc, type PageRecord } from "./people-model"
 
 let n = 0
 const ok = (name: string, fn: () => void) => { fn(); n++; console.log("ok ", name) }
@@ -281,6 +281,44 @@ ok("the owner marks a use case reviewed, which clears what changed, and can put 
   assert.equal(isReviewed(back.flows[0]), false)
   assert.ok(describeChanges(marked, back).some((s) => s === 'Use case "See where I stand" is back to not reviewed'))
   assert.equal(markReviewed(marked, "nothing", false), marked)
+})
+
+ok("a use case keeps its covered-by-a-ship records and refuses a bad one (card 0cb120f1)", () => {
+  const d = copy(doc)
+  ;(d.flows[0] as any).covered = [{ sha: "ABCDEF1", why: "  only the footer changed ", at: "2026-12-07T10:00:00Z", by: "agent" }]
+  const r = parseDoc(d)
+  assert.deepEqual(r.errors, [])
+  assert.deepEqual(r.doc.flows[0].covered, [{ sha: "abcdef1", why: "only the footer changed", at: "2026-12-07T10:00:00.000Z", by: "agent" }])
+  ;(d.flows[0] as any).covered = [{ sha: "nope", why: "x" }, { sha: "abcdef1" }]
+  const bad = parseDoc(d)
+  assert.equal(bad.errors.length, 2)
+  assert.match(bad.errors.join(" "), /commit sha/)
+  assert.match(bad.errors.join(" "), /why/)
+})
+
+ok("a covered-by-a-ship record is a change that is saved and logged (card 0cb120f1; staging 2026-12-07 dropped it)", () => {
+  const before = copy(doc), after = copy(doc)
+  ;(after.flows[0] as any).covered = [{ sha: "abcdef1", why: "only the footer changed", at: "2026-12-07T10:00:00.000Z" }]
+  const lines = describeChanges(before, after)
+  assert.equal(lines.length, 1)
+  assert.match(lines[0], /covered by abcdef1's own proof: only the footer changed/)
+  assert.deepEqual(describeChanges(after, copy(after)), [], "the same record again is no change")
+  assert.deepEqual(describeChanges(after, before), [`Use case "${before.flows[0].name}": no longer covered by abcdef1's proof`], "taking one back out is a change too, so a wrong record can be undone")
+})
+
+ok("an inbox yes marks a use case reviewed and says so; an agent cannot forge or keep it past a change (card 7d414c29)", () => {
+  const d = copy(doc), id = d.flows[0].id
+  const waiting = markReviewed(d, id, false)
+  const yes = markReviewedFromInbox(waiting, id, "3544f392-ffa5-40f8-9166-a2a931eb194d", "2026-12-07T12:00:00.000Z")
+  assert.equal(isReviewed(yes.flows[0]), true)
+  assert.deepEqual(yes.flows[0].reviewedFrom, { question: "3544f392-ffa5-40f8-9166-a2a931eb194d", at: "2026-12-07T12:00:00.000Z" })
+  assert.deepEqual(parseDoc(yes).doc.flows[0].reviewedFrom, yes.flows[0].reviewedFrom, "the save keeps it")
+  assert.equal(markReviewed(yes, id, false).flows[0].reviewedFrom, undefined, "marked not reviewed: the line goes")
+  const forged = copy(waiting) as any; forged.flows[0].reviewedFrom = { question: "3544f392", at: "2026-12-07T12:00:00.000Z" }
+  assert.equal(settleReview(waiting, forged, { actor: "agent", name: "bot" }).flows[0].reviewedFrom, undefined, "an agent cannot add it")
+  const renamed = copy(yes); renamed.flows[0].name = "Something else"
+  assert.equal(settleReview(yes, renamed, { actor: "agent", name: "bot" }).flows[0].reviewedFrom, undefined, "an agent's change sends it back to waiting, without the line")
+  assert.deepEqual(settleReview(yes, copy(yes), { actor: "agent", name: "bot" }).flows[0].reviewedFrom, yes.flows[0].reviewedFrom, "an agent's save that changes nothing keeps it")
 })
 
 console.log(`\n${n} checks passed`)

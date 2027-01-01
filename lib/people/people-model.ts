@@ -11,6 +11,7 @@
  * Pure: no React, no database, no clock. Checked by people-model.assert.ts.
  */
 import { CONTENT_KINDS, allChecks, checkState, type Checklist, type Control, type Result, type View } from "../gates/gate-model"
+import { isPageOf, pageForStep } from "./page-for-step"
 
 /** A control named by what it is, so the link survives a rescan that renumbers the page. */
 export interface ControlRef { route: string; view: string; kind: string; label: string }
@@ -51,16 +52,43 @@ export interface UseCase {
   reviewed?: boolean
   /** What agents changed in its goal or steps since he last reviewed it, oldest first. */
   sinceReview?: string[]
+  /**
+   * Ships whose own proof stands for a walk of this use case: they touched its pages without altering what its steps
+   * do. Owner, 2026-12-07 (question 59da7ec8): "Re-walk only flows whose screens a change really altered; mark the rest
+   * as checked by the ship's own proof". A later ship to its pages counts again.
+   */
+  covered?: Covered[]
+  /** Set when the owner marked it reviewed by answering an inbox review question yes (card 7d414c29). */
+  reviewedFrom?: { question: string; at: string }
 }
+export interface Covered { sha: string; why: string; at: string; by?: string }
 export interface Area { id: string; route: string; name: string; ref?: ControlRef | null; does: Record<string, string> }
 export interface FlowDoc { people: Person[]; personas: Persona[]; flows: UseCase[]; areas: Area[] }
 
 /** Every step of a use case, the ways' included, in reading order. */
 export const everyStep = (flow: Pick<UseCase, "steps">): Step[] => flow.steps.flatMap((s) => [s, ...(s.ways ?? []).flatMap((w) => w.steps)])
 
+/** A use case's "checked by a ship's proof" records: a commit sha and why its screens were not altered. Newest kept. */
+function readCovered(raw: unknown, where: string, errors: string[]): Covered[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) { errors.push(`${where}: "covered" must be a list`); return [] }
+  const out: Covered[] = []
+  for (const c of raw) {
+    const o = (c && typeof c === "object" ? c : {}) as Record<string, unknown>
+    const sha = typeof o.sha === "string" ? o.sha.trim().toLowerCase() : ""
+    const why = typeof o.why === "string" ? o.why.replace(/\s+/g, " ").trim().slice(0, LIMITS.text) : ""
+    if (!/^[0-9a-f]{7,40}$/.test(sha)) { errors.push(`${where}: a "covered" entry needs a commit sha (7 to 40 hex characters)`); continue }
+    if (!why) { errors.push(`${where}: a "covered" entry needs why the ship's screens were not altered`); continue }
+    const at = typeof o.at === "string" && !Number.isNaN(Date.parse(o.at)) ? new Date(o.at).toISOString() : new Date(0).toISOString()
+    const by = typeof o.by === "string" ? o.by.trim().slice(0, LIMITS.name) : ""
+    out.push({ sha, why, at, ...(by ? { by } : {}) })
+  }
+  return out.slice(-LIMITS.covered)
+}
+
 export const emptyDoc = (): FlowDoc => ({ people: [], personas: [], flows: [], areas: [] })
 
-const LIMITS = { people: 20, personas: 40, flows: 80, steps: 40, areas: 80, text: 600, name: 60, since: 8 }
+const LIMITS = { people: 20, personas: 40, flows: 80, steps: 40, areas: 80, text: 600, name: 60, since: 8, covered: 40 }
 const PERSON_TEXT = ["name", "background", "wants", "context", "frustrations", "may", "mayNot", "basis"] as const
 
 /**
@@ -121,9 +149,12 @@ export function parseDoc(raw: unknown): { doc: FlowDoc; errors: string[] } {
     const proposedBy = text(o.proposedBy, `${where} "proposed by"`).slice(0, LIMITS.name)
     if (o.reviewed !== undefined && typeof o.reviewed !== "boolean") errors.push(`${where}: "reviewed" must be true or false`)
     const since = (Array.isArray(o.sinceReview) ? o.sinceReview : []).map((x) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, LIMITS.text) : "")).filter(Boolean).slice(-LIMITS.since)
+    const covered = readCovered(o.covered, where, errors)
+    const rf = o.reviewedFrom && typeof o.reviewedFrom === "object" ? (o.reviewedFrom as Record<string, unknown>) : null
+    const reviewedFrom = rf && typeof rf.question === "string" && /^[0-9a-f-]{8,36}$/.test(rf.question) && typeof rf.at === "string" && !Number.isNaN(Date.parse(rf.at)) ? { question: rf.question, at: new Date(rf.at).toISOString() } : undefined
     return {
       id: id(o.id, where, fIds), who, name: text(o.name, `${where} name`, true), lens: text(o.lens, `${where} lens`),
-      ...(proposedBy ? { proposedBy } : {}), ...(typeof o.reviewed === "boolean" ? { reviewed: o.reviewed } : {}), ...(since.length ? { sinceReview: since } : {}),
+      ...(proposedBy ? { proposedBy } : {}), ...(typeof o.reviewed === "boolean" ? { reviewed: o.reviewed } : {}), ...(since.length ? { sinceReview: since } : {}), ...(covered.length ? { covered } : {}), ...(reviewedFrom && o.reviewed !== false ? { reviewedFrom } : {}),
       steps: arr(o.steps, "steps").map((s, k) => {
         const sw = `${where}, step ${k + 1}`, step = readStep(s, sw)
         if (obj(s).ways === undefined) return step
@@ -207,9 +238,9 @@ export function controlState(page: PageRecord, n: number): Exclude<StepState, "u
 
 export function stepState(pages: Record<string, PageRecord | undefined>, step: Step): StepState {
   if (!step.ref) return "unbuilt"
-  const page = pages[step.ref.route], hit = page && findControl(page.list, step.ref)
-  if (!page || !hit) return "missing"
-  return controlState(page, hit.control.n)
+  const at = pageForStep(pages, step.ref.route, (p) => !!findControl(p.list, step.ref)), hit = at?.found && findControl(at.page.list, step.ref)
+  if (!at || !hit) return "missing"
+  return controlState(at.page, hit.control.n)
 }
 
 export interface FlowScore { n: number; ok: number; bad: number; open: number; gap: number }
@@ -222,7 +253,7 @@ export function scoreFlow(pages: Record<string, PageRecord | undefined>, flow: U
 /** Controls on a page that no use case reaches. Each is part of a journey nobody wrote down, or something nobody needs. */
 export function orphans(route: string, list: Checklist, doc: FlowDoc): { view: View; control: Control }[] {
   const used = new Set<number>()
-  for (const f of doc.flows) for (const s of everyStep(f)) { const hit = s.ref?.route === route ? findControl(list, s.ref) : null; if (hit) used.add(hit.control.n) }
+  for (const f of doc.flows) for (const s of everyStep(f)) { const hit = s.ref && isPageOf(s.ref.route, route) ? findControl(list, s.ref) : null; if (hit) used.add(hit.control.n) }
   return list.views.flatMap((view) => view.controls.filter((c) => !CONTENT_KINDS.has(c.kind) && !used.has(c.n)).map((control) => ({ view, control })))
 }
 
@@ -263,6 +294,12 @@ export function describeChanges(before: FlowDoc, after: FlowDoc): string[] {
   group("use case", before.flows, after.flows, ["name", "lens", "who"], (x, y) => {
     for (const c of stepChanges(x, y)) out.push(`Use case "${y.name}": ${c.line}`)
     if (isReviewed(x) !== isReviewed(y)) out.push(isReviewed(y) ? `Marked use case "${y.name}" reviewed` : `Use case "${y.name}" is back to not reviewed`)
+    // A ship recorded as covered by its own proof (the owner's re-walk rule, card 0cb120f1). Without a line here the
+    // save found "nothing changed" and dropped it (staging, 2026-12-07).
+    const had = new Set((x.covered ?? []).map((c) => c.sha))
+    for (const c of y.covered ?? []) if (!had.has(c.sha)) out.push(`Use case "${y.name}": covered by ${c.sha.slice(0, 7)}'s own proof: ${c.why}`)
+    const has = new Set((y.covered ?? []).map((c) => c.sha))
+    for (const c of x.covered ?? []) if (!has.has(c.sha)) out.push(`Use case "${y.name}": no longer covered by ${c.sha.slice(0, 7)}'s proof`)
   })
   const had = new Set(before.flows.map((f) => f.id))
   for (const y of after.flows) if (!had.has(y.id) && !isReviewed(y)) out.push(`Use case "${y.name}" waits for the owner's review (proposed by ${proposedByOf(y)})`)
@@ -310,8 +347,8 @@ export const waitingForReview = (doc: Pick<FlowDoc, "flows">): UseCase[] => doc.
 
 /** A use case with its review fields written the one way they are stored: only what differs from "the owner's, reviewed". */
 function withReview(f: UseCase, proposedBy: string, reviewed: boolean, since: string[]): UseCase {
-  const { proposedBy: _p, reviewed: _r, sinceReview: _s, ...rest } = f
-  return { ...rest, ...(isOwnerName(proposedBy) ? {} : { proposedBy }), ...(reviewed ? {} : { reviewed: false, ...(since.length ? { sinceReview: since.slice(-LIMITS.since) } : {}) }) }
+  const { proposedBy: _p, reviewed: _r, sinceReview: _s, reviewedFrom, ...rest } = f
+  return { ...rest, ...(reviewed && reviewedFrom ? { reviewedFrom } : {}), ...(isOwnerName(proposedBy) ? {} : { proposedBy }), ...(reviewed ? {} : { reviewed: false, ...(since.length ? { sinceReview: since.slice(-LIMITS.since) } : {}) }) }
 }
 
 /**
@@ -330,6 +367,12 @@ export function goalOrStepChanges(x: UseCase, y: UseCase): string[] {
 export function markReviewed(doc: FlowDoc, flowId: string, reviewed: boolean): FlowDoc {
   if (!doc.flows.some((f) => f.id === flowId)) return doc
   return { ...doc, flows: doc.flows.map((f) => (f.id === flowId ? withReview(f, proposedByOf(f), reviewed, []) : f)) }
+}
+
+/** The owner's yes to an inbox review question: the use case marked reviewed, saying which question and when (card 7d414c29). */
+export function markReviewedFromInbox(doc: FlowDoc, flowId: string, question: string, at: string): FlowDoc {
+  const marked = markReviewed(doc, flowId, true)
+  return { ...marked, flows: marked.flows.map((f) => (f.id === flowId ? { ...f, reviewedFrom: { question, at } } : f)) }
 }
 
 /**
@@ -371,7 +414,9 @@ export function settleReview(before: FlowDoc, sent: FlowDoc, by: { actor: "owner
     const changed = goalOrStepChanges(x, y), reviewed = isReviewed(x) && !changed.length
     // What changed is kept only for a use case he had reviewed; one he has never reviewed is new to him as a whole.
     const since = isReviewed(x) || x.sinceReview?.length ? [...(x.sinceReview ?? []), ...changed.map((c) => `${Name} ${c}`)] : []
-    return withReview(y, proposedByOf(x), reviewed, since)
+    // Only the owner's inbox answer records where a review came from; an agent's save keeps what was there.
+    const { reviewedFrom: _f, ...sentRest } = y
+    return withReview({ ...sentRest, ...(x.reviewedFrom ? { reviewedFrom: x.reviewedFrom } : {}) }, proposedByOf(x), reviewed, since)
   }) }
 }
 

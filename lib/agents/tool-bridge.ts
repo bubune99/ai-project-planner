@@ -13,6 +13,7 @@
 
 import { tool, type Tool } from "ai"
 import { z, type ZodRawShape } from "zod"
+import type { ToolRegistry } from "@/lib/mcp/registry"
 
 export interface CollectedTool {
   name: string
@@ -21,11 +22,11 @@ export interface CollectedTool {
   handler: (args: Record<string, unknown>, extra: unknown) => unknown | Promise<unknown>
 }
 
-type Register = (server: any) => Promise<void> | void
+type Register = (server: ToolRegistry) => Promise<void> | void
 
 export async function collectTools(register: Register): Promise<Map<string, CollectedTool>> {
   const tools = new Map<string, CollectedTool>()
-  const recorder = {
+  const recorder: ToolRegistry = {
     tool: (name: string, ...rest: unknown[]) => {
       const handler = rest[rest.length - 1]
       if (typeof handler !== "function") throw new Error(`tool ${name}: no handler`)

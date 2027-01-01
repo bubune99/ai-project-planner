@@ -10,7 +10,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { ChangePair } from "./ChangePair"
-import { readableWidth } from "@/lib/gates/picture-fit"
+import { fittedWidth, readableWidth } from "@/lib/gates/picture-fit"
 import { ThumbsDown, ThumbsUp } from "lucide-react"
 import { STAGE_WORD, type Lessons, type StoredChange } from "@/lib/gates/change-model"
 import { Failed, Loading, Seg, ago, useJson } from "./shared"
@@ -39,6 +39,11 @@ export function ChangesTab({ projectId }: { projectId: string }) {
     const w = readableWidth(img.naturalWidth, box)
     // The frame around the picture takes its width, so the marks of what changed stay on it.
     if (w) { img.style.width = `${w}px`; img.style.maxWidth = "none"; if (img.parentElement) img.parentElement.style.width = `${w}px`; link?.setAttribute("data-wide", "") }
+    else {
+      const fit = fittedWidth({ w: img.naturalWidth, h: img.naturalHeight }, box, window.innerHeight)
+      if (fit && img.parentElement) img.parentElement.style.width = `${fit}px`
+    }
+    link?.setAttribute("data-loaded", "")
   }
   const onPictureError = () => { if (Date.now() - refetched.current > 60_000) { refetched.current = Date.now(); reload() } }
   /** "See before and after" in Waiting on you names one change: show the list it is in, bring it into view and mark it. */

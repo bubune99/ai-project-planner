@@ -21,6 +21,7 @@ import { successResponse, errorResponse, ErrorCodes } from "@/lib/api-utils"
 import { getAuthContext } from "@/lib/auth/auth-utils"
 import { toInboxItem, resolveAnswer, statusAfterAnswer } from "@/lib/inbox"
 import { answeredRow } from "@/lib/mcp/queue-tools"
+import { markReviewedFromAnswer } from "@/lib/people/review-from-answer"
 import { mayUndo, undoPatch } from "@/lib/queue/item-state"
 import { holdCardAgain, releaseCardsAfterAnswer, type CardMove } from "@/lib/work/question-hold"
 
@@ -75,7 +76,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     } catch (e) {
       console.error("POST /api/inbox/:id: the card could not be moved after the answer:", e)
     }
-    return successResponse({ id: updated.id, status: updated.status, answer, cards })
+    // A review question answered with its yes marks the use cases it names reviewed, as his own act (card 7d414c29).
+    let reviewed: string[] = []
+    try {
+      const input = typeof row.input === "string" ? JSON.parse(row.input) : row.input
+      reviewed = await markReviewedFromAnswer(input, answer.option, auth.userId, id, new Date(updated.unlock_resolved_at ?? Date.now()).toISOString())
+    } catch (e) {
+      console.error("POST /api/inbox/:id: the use cases could not be marked reviewed after the answer:", e)
+    }
+    return successResponse({ id: updated.id, status: updated.status, answer, cards, reviewed })
   } catch (error: unknown) {
     console.error("POST /api/inbox/:id failed:", error)
     return errorResponse(ErrorCodes.INTERNAL_ERROR, "Failed to save answer", 500)

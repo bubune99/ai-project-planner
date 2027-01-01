@@ -26,6 +26,14 @@ export interface QuestionJobInput {
   stepId: string | null
   /** The People and flows use case (its id) this question holds up: its gaps are the owner's while it is open. */
   useCase?: string | null
+  /** More use cases the same question holds up. */
+  useCases?: string[]
+  /**
+   * A review question: the option that means "these use cases are right". Answering exactly that marks every use case
+   * the question names reviewed, as the owner's own act (owner, 2026-12-07, question 3544f392: "Build card 7d414c29 so
+   * an inbox yes like mine marks them").
+   */
+  reviewYes?: string
 }
 
 export interface InboxItem {
@@ -64,6 +72,8 @@ export function buildQuestionInput(raw: {
   projectId?: unknown
   stepId?: unknown
   useCase?: unknown
+  useCases?: unknown
+  reviewYes?: unknown
 }): Result<{ question: string; input: QuestionJobInput }> {
   const question = str(raw.question)
   if (!question) return { ok: false, error: "question is required" }
@@ -89,11 +99,22 @@ export function buildQuestionInput(raw: {
   const context = str(raw.context)
   if (context && context.length > MAX_CONTEXT_LEN) return { ok: false, error: `context is over ${MAX_CONTEXT_LEN} characters` }
 
+  const more = Array.isArray(raw.useCases) ? raw.useCases.filter((u): u is string => typeof u === "string" && !!u.trim()).map((u) => u.trim().slice(0, 120)) : []
+  const useCase = str(raw.useCase)
+  const extra = [...new Set(more)].filter((u) => u !== useCase).slice(0, 20)
+  const reviewYes = str(raw.reviewYes)
+  if (reviewYes) {
+    if (!options.includes(reviewYes)) return { ok: false, error: "reviewYes must be one of the options, word for word" }
+    if (!useCase && !extra.length) return { ok: false, error: "a review question names the use cases it asks about (useCase or useCases)" }
+  }
   return {
     ok: true,
     value: {
       question,
-      input: { kind: "question", options, context, projectId: str(raw.projectId), stepId: str(raw.stepId), ...(str(raw.useCase) ? { useCase: str(raw.useCase) } : {}) },
+      input: {
+        kind: "question", options, context, projectId: str(raw.projectId), stepId: str(raw.stepId),
+        ...(useCase ? { useCase } : {}), ...(extra.length ? { useCases: extra } : {}), ...(reviewYes ? { reviewYes } : {}),
+      },
     },
   }
 }
@@ -154,6 +175,13 @@ export function questionUseCases(input: unknown): string[] {
   const i = (input && typeof input === "object" ? input : {}) as { useCase?: unknown; useCases?: unknown }
   const all = [i.useCase, ...(Array.isArray(i.useCases) ? i.useCases : [])]
   return [...new Set(all.filter((u): u is string => typeof u === "string" && !!u.trim()).map((u) => u.trim()))]
+}
+
+/** The use cases an answer marks reviewed: every one the question names, only when it is a review question answered with its yes. */
+export function reviewOnAnswer(input: unknown, option: string | null): string[] {
+  const i = (input && typeof input === "object" ? input : {}) as { reviewYes?: unknown }
+  if (typeof i.reviewYes !== "string" || !i.reviewYes || option !== i.reviewYes) return []
+  return questionUseCases(input)
 }
 
 /** The list to store after naming more use cases on a question. */

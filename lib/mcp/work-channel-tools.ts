@@ -12,6 +12,7 @@
  * Rules in lib/threads/work-channel.ts (pure, asserted). Store: work_messages (migration 082). The platform side can
  * only ask, compare, assign and raise; it never approves production, changes a rule or loosens a check.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { getMcpUserId, requireMcpScope, verifyMcpProjectAccess } from "@/lib/auth/mcp-context"
@@ -56,7 +57,7 @@ async function post(m: { projectId: string; taskId?: string | null; agent: strin
   return row
 }
 
-export function registerWorkChannelTools(server: any): void {
+export function registerWorkChannelTools(server: ToolRegistry): void {
   server.tool(
     "work_finished",
     "Say a card is finished. The claim is compared at once with the record: a ship record for the commit that says what was seen, a before/after pair when the change can be seen, the card closed, and proof that is more than 'ok'. Accepted: the next card is assigned to you. Sent back: one request per missing piece, owed until answered (work_reply).",

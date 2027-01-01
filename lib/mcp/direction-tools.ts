@@ -5,6 +5,7 @@
  *
  * Wire-up: registerDirectionTools(server) in registerPlannerTools.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { randomUUID } from "node:crypto"
 import { z } from "zod"
 import { getMcpUserId, requireMcpProjectWriteAccess, requireMcpScope, verifyMcpProjectAccess } from "@/lib/auth/mcp-context"
@@ -17,7 +18,7 @@ const reason = (e: unknown) => (e instanceof Error ? e.message : "Unknown error"
 const kindIds = KINDS.map((k) => k.id) as [string, ...string[]]
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function registerDirectionTools(server: any): void {
+export function registerDirectionTools(server: ToolRegistry): void {
   server.tool(
     "direction_for",
     "How the owner wants a kind of decision made on this project, before you act on it: the mode (ai: go ahead; tell: go ahead and record it; ask: do not act, record it and take the next card), what the AI would do by best practice, the owner's direction for it, and his earlier answers on the same kind. Without kindId: the whole tree, with the decisions waiting on him.",

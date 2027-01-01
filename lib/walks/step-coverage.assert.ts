@@ -85,4 +85,18 @@ t("reading what a partial walk names", () => {
   assert.match((readCovers(flow, { way: "nope" }) as { error: string }).error, /refuse \(Refused\), email \(By email\)/)
 })
 
+t("a ship the owner's re-walk rule marked as checked by its own proof is not a change to walk again (card 0cb120f1)", () => {
+  const ships = [ship("aaaaaaa1111", ["/shop"]), ship("bbbbbbb2222", ["/pay"], "2026-11-24T13:00:00Z")]
+  const before = flowCoverage(flow, [walk()], ships)
+  assert.deepEqual(before.steps.filter((x) => x.state === "changed").map((x) => x.id), ["a", "c"])
+  const covered = { ...flow, covered: [{ sha: "aaaaaaa", why: "only the cart copy changed", at: "2026-11-25T09:00:00Z" }] }
+  const after = flowCoverage(covered, [walk()], ships)
+  assert.deepEqual(after.steps.filter((x) => x.state === "changed").map((x) => x.id), ["c"], "the covered ship no longer counts; the other still does")
+  assert.deepEqual(after.steps.find((x) => x.id === "a")?.state, "walked")
+  const later = flowCoverage(covered, [walk()], [...ships, ship("ccccccc3333", ["/shop"], "2026-11-26T09:00:00Z")])
+  assert.deepEqual(later.steps.find((x) => x.id === "a")?.changes, ["ccccccc"], "a later ship to the same page counts again")
+  const full = flowCoverage({ ...flow, covered: [{ sha: "aaaaaaa1111ffff", why: "x", at: "2026-11-25T09:00:00Z" }] }, [walk()], ships)
+  assert.equal(full.steps.find((x) => x.id === "a")?.state, "walked", "a long sha covers the same commit as its short form")
+})
+
 console.log(`step-coverage: ${n} groups of checks passed`)

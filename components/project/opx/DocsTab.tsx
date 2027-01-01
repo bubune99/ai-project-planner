@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { Failed, Loading, Md, ago, askAssistant, unwrap, useJson } from "./shared"
+import { FlowPictures } from "./FlowPictures"
 import { fillSlots, type Doc } from "./doc-slots"
 
 export { CORE_SLOTS, fillSlots } from "./doc-slots"
@@ -217,7 +218,7 @@ export function DocsTab({ projectId, coreDocs, project, onProjectChange }: { pro
             ) : <h2 style={{ fontSize: 26, margin: "6px 0 14px", fontWeight: 600 }}>{cur.title}</h2>}
             {editing
               ? <textarea className="opx-input" value={draft} onChange={(e) => setDraft(e.target.value)} rows={28} aria-label="Document text (Markdown)" />
-              : <Md text={cur.content || "_Empty document._"} />}
+              : <>{(cur.content || "").includes("```flow") && <FlowPictures key={cur.id} documentId={cur.id} />}<Md text={cur.content || "_Empty document._"} /></>}
           </section>
         ) : cat === "__files" ? (
           <section className="opx-sec">

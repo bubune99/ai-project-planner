@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { pagesToLoad, BROWSE_PAGES } from "./pages-to-load"
+import { pagesToLoad, BROWSE_PAGES, RECORDS_PER_STEP } from "./pages-to-load"
 
 let n = 0
 const ok = (name: string, fn: () => void) => { fn(); n++; console.log("ok", name) }
@@ -33,6 +33,16 @@ ok("others fill up to the browse limit, without repeats, in their order", () => 
 
 ok("a link to a page nobody scanned loads nothing for it", () => {
   assert.deepEqual(pagesToLoad(pages.slice(0, 2), doc(["/gone"]), null), ["p0", "p1"])
+})
+
+ok("a step that names a kind of page loads the records of it that were scanned", () => {
+  const many = [...pages, { id: "rec", route: "/o/cmx1" }]
+  assert.ok(pagesToLoad(many, doc(["/o/[ref]"]), null).slice(0, 1).includes("rec"))
+})
+
+ok("hundreds of scanned records do not all load", () => {
+  const many = Array.from({ length: 200 }, (_, i) => ({ id: `o${i}`, route: `/o/a${i}` }))
+  assert.equal(pagesToLoad(many, doc(["/o/[id]"]), null).length, RECORDS_PER_STEP + BROWSE_PAGES)
 })
 
 ok("nothing to load without pages", () => {

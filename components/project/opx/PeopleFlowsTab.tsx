@@ -12,6 +12,7 @@ import {
   MAX_WAYS, OWNER, STEP_WORD, areaMeaning, cellKind, everyStep, findControl, freshId, isReviewed, markReviewed, orphans, proposedByOf, refOf, sameRef, scoreFlow, shiftSpans, stepState, waitingForReview,
   type ControlRef, type FlowDoc, type PageRecord, type Person, type Step, type StepState,
 } from "@/lib/people/people-model"
+import { pageForStep } from "@/lib/people/page-for-step"
 import { shotAt, type Checklist, type Result, type View } from "@/lib/gates/gate-model"
 import { KIND_WORD, LENS, SHIP_FLOOR, handledBy, lensLaws, lowScores, type Coverage, type StoredWalk } from "@/lib/walks/walk-model"
 import { pagesToLoad } from "@/lib/people/pages-to-load"
@@ -19,7 +20,7 @@ import { Shots, type Piece } from "./ChecksTab"
 import { stableUrls, type Kept } from "@/lib/gates/stable-urls"
 import { UseCaseFlow } from "./UseCaseFlow"
 import { pathsOf } from "@/lib/people/branches"
-import { Failed, Loading, Seg, ago, useJson } from "./shared"
+import { Failed, Loading, Seg, ago, fmtDate, useJson } from "./shared"
 import { PeopleGaps } from "./PeopleGaps"
 import type { FlowCover } from "@/lib/walks/step-coverage"
 
@@ -170,6 +171,18 @@ export function PeopleFlowsTab({ projectId }: { projectId: string }) {
   const curPage = curRoute ? pagesByRoute[curRoute] : undefined
   const freshOf = (r: string | null | undefined) => (r ? fresh?.pages.find((p) => p.route === r) : undefined)
 
+  /** What to say on a step's picture: why there is none, or that it shows the page and not the part. */
+  const picWord = (ref: ControlRef | null | undefined, has: boolean): string | null => {
+    if (!ref) return "Not built yet"
+    const at = pageForStep(pagesByRoute, ref.route, (p) => !!findControl(p.checklist, ref))
+    if (!at) return "This page has not been scanned yet"
+    const hit = at.found ? findControl(at.page.checklist, ref) : null
+    const shot = hit && shotAt(hit.view, hit.control.x + hit.control.w / 2, hit.control.y + hit.control.h / 2)
+    if (has && hit && !(shot && imageOf(at.page, `${hit.view.key}@${shot.id}`))) return "The page: this part has no picture of its own"
+    if (!at.found) return has ? "The page: this part was not in its latest scan" : "Not in the latest scan"
+    return has ? null : "No screenshot of this step yet"
+  }
+
   if (flows.loading && !doc) return <Loading what="people and flows" />
   if (flows.error && !doc) return <Failed what="people and flows" error={flows.error} retry={flows.reload} />
   if (!doc) return null
@@ -191,10 +204,15 @@ export function PeopleFlowsTab({ projectId }: { projectId: string }) {
   const piecesOf = (page: PageData, v: View): Piece[] => (v.shots ?? []).flatMap((sh) => { const url = imageOf(page, `${v.key}@${sh.id}`); return url ? [{ ...sh, url }] : [] })
   /** A real screenshot cut around a control. A large card is shown from its top-left corner at a size that can be read. */
   const pictureOf = (ref: ControlRef | null | undefined, w = 420, h = 230): React.CSSProperties | null => {
-    const page = ref ? pagesByRoute[ref.route] : undefined, hit = page && findControl(page.checklist, ref)
-    if (!page || !hit) return null
-    const { view, control: c } = hit, shot = shotAt(view, c.x + c.w / 2, c.y + c.h / 2), url = shot && imageOf(page, `${view.key}@${shot.id}`)
-    if (!shot || !url) return null
+    const at = ref ? pageForStep(pagesByRoute, ref.route, (p) => !!findControl(p.checklist, ref)) : null
+    if (!at) return null
+    const page = at.page, hit = findControl(page.checklist, ref)
+    const c = hit?.control, shot = hit && c ? shotAt(hit.view, c.x + c.w / 2, c.y + c.h / 2) : null, url = hit && shot && imageOf(page, `${hit.view.key}@${shot.id}`)
+    if (!c || !shot || !url) {
+      // The part itself has no picture: the top of its page, said to be the page (wholePage), is better than a blank.
+      const v = page.checklist.views.find((x) => x.key === "page"), first = v && piecesOf(page, v)[0]
+      return first ? { backgroundImage: `url("${first.url}")`, backgroundSize: "cover", backgroundPosition: "top left" } : null
+    }
     const cw = Math.min(c.w, 520), ch = Math.min(c.h, 260), z = Math.min(1, w / (cw + 200)), cx = shot.x + c.x - (shot.ax ?? 0) + cw / 2, cy = shot.y + c.y - shot.at + ch / 2
     return { backgroundImage: `url("${url}")`, backgroundSize: `${shot.vw * z}px ${shot.vh * z}px`, backgroundPosition: `${-(cx * z - w / 2)}px ${-(cy * z - h / 2)}px` }
   }
@@ -334,7 +352,7 @@ export function PeopleFlowsTab({ projectId }: { projectId: string }) {
             <div className="opx-pf-ways" data-testid="use-case-review">
               <small>Proposed by {proposedByOf(flow) === OWNER ? (can ? "you" : "the owner") : proposedByOf(flow)}</small>
               {isReviewed(flow)
-                ? <><span className="opx-pf-tag">{can ? "Reviewed by you" : "Reviewed by the owner"}</span>{can && <button type="button" className="opx-btn sm" aria-label={`Mark "${flow.name}" not reviewed`} onClick={() => edit((d) => { d.flows = markReviewed(d, flow.id, false).flows })}>Mark not reviewed</button>}</>
+                ? <><span className="opx-pf-tag">{can ? "Reviewed by you" : "Reviewed by the owner"}{flow.reviewedFrom ? ` from the inbox, ${fmtDate(flow.reviewedFrom.at)}` : ""}</span>{can && <button type="button" className="opx-btn sm" aria-label={`Mark "${flow.name}" not reviewed`} onClick={() => edit((d) => { d.flows = markReviewed(d, flow.id, false).flows })}>Mark not reviewed</button>}</>
                 : <><span className="opx-pf-tag">{can ? "Waiting for your review" : "Waiting for the owner's review"}</span>{can && <button type="button" className="opx-btn sm" aria-label={`Mark "${flow.name}" reviewed`} onClick={() => edit((d) => { d.flows = markReviewed(d, flow.id, true).flows })}>Mark reviewed</button>}</>}
             </div>
             {!isReviewed(flow) && (flow.sinceReview?.length ?? 0) > 0 && (
@@ -365,7 +383,7 @@ export function PeopleFlowsTab({ projectId }: { projectId: string }) {
           </div>
           {stepsAs === "drawing" && (
             <UseCaseFlow name={flow.name} flow={flow}
-              describe={(s) => { const i = flow.steps.indexOf(s), st = stepState(records, s); return { id: s.id, does: s.does, expects: s.expects, state: STEP_WORD[st], dot: DOT[st], picture: pictureOf(s.ref, 264, 132), noPicture: st === "unbuilt" ? "Not built yet" : st === "missing" ? "Not in the latest scan" : "No screenshot of this step yet", tag: span && i >= 0 && i === span[0] ? "Starts here" : span && i >= 0 && i === span[1] ? "Usually stops here" : null, out: !!span && i >= 0 && (i < span[0] || i > span[1]) } }}
+              describe={(s) => { const i = flow.steps.indexOf(s), st = stepState(records, s); return { id: s.id, does: s.does, expects: s.expects, state: STEP_WORD[st], dot: DOT[st], picture: pictureOf(s.ref, 264, 132), noPicture: picWord(s.ref, false) ?? "", pictureNote: picWord(s.ref, true), tag: span && i >= 0 && i === span[0] ? "Starts here" : span && i >= 0 && i === span[1] ? "Usually stops here" : null, out: !!span && i >= 0 && (i < span[0] || i > span[1]) } }}
               onOpen={(id) => { const i = flow.steps.findIndex((s) => s.id === id || (s.ways ?? []).some((w) => w.steps.some((x) => x.id === id))); setStepsAs("cards"); window.setTimeout(() => { const el = stepsRow.current?.children[i] as HTMLElement | undefined; el?.scrollIntoView({ block: "center", inline: "center", behavior: "instant" as ScrollBehavior }); el?.focus?.() }, 60) }} />
           )}
           <div className="opx-pf-steps" ref={stepsRow} hidden={stepsAs !== "cards"}>
@@ -374,7 +392,7 @@ export function PeopleFlowsTab({ projectId }: { projectId: string }) {
               const set = (k: "does" | "expects" | "data") => (v: string) => inFlow((steps) => { steps[i][k] = v })
               return (
                 <div key={s.id} className={`opx-pf-step${out ? " out" : ""}${st === "unbuilt" ? " fresh" : ""}`}>
-                  <div className="opx-pf-pic" style={pic ?? undefined}>{pic ? null : st === "unbuilt" ? "Not built yet" : st === "missing" ? "Not in the latest scan" : "No screenshot of this step yet"}</div>
+                  <div className="opx-pf-pic" style={pic ?? undefined}>{pic ? (picWord(s.ref, true) && <span className="opx-pf-picnote">{picWord(s.ref, true)}</span>) : picWord(s.ref, false)}</div>
                   <div className="opx-pf-shead"><span className="opx-pf-num">{i + 1}</span><Ed as="b" value={s.does} label={`Step ${i + 1}: what they do`} required can={can} onSave={set("does")} />
                     {span && i === span[0] && <span className="opx-pf-tag">Starts here</span>}{span && i === span[1] && <span className="opx-pf-tag">Usually stops here</span>}</div>
                   <div><small>Expects</small><Ed as="div" value={s.expects} hint="What they expect to happen" label={`Step ${i + 1}: what they expect`} can={can} onSave={set("expects")} /></div>

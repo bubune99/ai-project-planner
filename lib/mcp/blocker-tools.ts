@@ -10,6 +10,7 @@
  * unblocked on the board is recorded too. The rules are in lib/blockers/blocker-model.ts (pure, asserted). This file
  * does access and SQL only. Each tool is classified in lib/agents/risk.ts.
  */
+import type { ToolRegistry } from "@/lib/mcp/registry"
 import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { getMcpUserId, requireMcpScope, verifyMcpProjectAccess } from "@/lib/auth/mcp-context"
@@ -53,7 +54,7 @@ const toBlocker = (r: Record<string, unknown>): Blocker & { project?: string; pr
   resolution: (r.resolution as string | null) ?? null,
 })
 
-export function registerBlockerTools(server: any): void {
+export function registerBlockerTools(server: ToolRegistry): void {
   server.tool(
     "list_blockers",
     "The blocker queue: cards waiting on something, waiting-on-the-owner first then the oldest, each with a one-line summary; plus blockers cleared in the last 30 days and the middle time it took to clear one. Scoped to the projects you can see.",

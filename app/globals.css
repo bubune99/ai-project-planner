@@ -633,6 +633,17 @@ body::before {
   .j-main > main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 
+/* A computer with a small window is not a phone (owner, 2027-01-01): with a mouse there is no bottom bar, and the menu
+   button in the header opens the same places. Phones and tablets answer hover: none. To look at the phone layout on a
+   computer, set data-phone on <html>. */
+@media (max-width: 768px) { .j-btn-icon.j-ask-narrow { display: none; } }
+@media (max-width: 768px) and (hover: hover) and (pointer: fine) {
+  :root:not([data-phone]) .j-btn-icon.j-ask-narrow { display: inline-flex; }
+  :root:not([data-phone]) .j-tabbar { display: none; }
+  :root:not([data-phone]) .j-main > main { padding-bottom: 0; }
+  :root:not([data-phone]) .opx-newbuild { bottom: 16px; }
+}
+
 @media (max-width: 768px) { .j-topbar-hide-phone { display: none; } }
 body.ade-open{padding-left:var(--ade-w,0px)}
 

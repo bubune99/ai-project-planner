@@ -43,7 +43,7 @@ export interface GapInput {
   walks: { useCase?: string; at: string; outcome: string; covers?: string[]; way?: string; build?: string }[]
   ships: Ship[]
   /** Open feature requests (proposals) and the use case each names, if any. */
-  requests: { id: string; title: string; useCase?: string | null }[]
+  requests: { id: string; title: string; useCase?: string | null; status?: string }[]
   /** Open owner questions that name a use case (by id). While one is open, that use case's gaps are the owner's
    *  (owner, 2026-11-25, question 537b3283: "Yes: count it as mine while my question is open"). */
   waiting?: { useCase: string; questionId: string }[]
@@ -131,10 +131,23 @@ export function peopleGaps(input: GapInput): Gap[] {
   const names = new Set(doc.flows.map((f) => norm(f.name)))
   return [
     ...personGaps(doc),
-    ...doc.flows.flatMap((f) => heldByOwner(flowGaps(f, input), input.waiting?.find((w) => w.useCase === f.id))),
+    ...doc.flows.flatMap((f) => heldByOwner(notYetBuilt(f, flowGaps(f, input), input.requests), input.waiting?.find((w) => w.useCase === f.id))),
     ...unreachedPages(doc, input.pages).map((route): Gap => ({ kind: "page-unreached", where: route, route, who: "agent", what: `${route}: no use case goes through it and no area says what it is for.` })),
     ...input.requests.filter((r) => !r.useCase || !names.has(norm(r.useCase))).map((r): Gap => ({ kind: "request-no-use-case", where: r.title, cardId: r.id, who: "agent", what: `The request "${r.title}" names no use case in People and flows: propose the person and goal it serves.` })),
   ]
+}
+
+/**
+ * A use case that only a request still in Requests names is planned: the owner has not approved building it, so
+ * there is no screen to point its steps at or to walk. Those gaps are left out until the request moves on; what can
+ * be written now (its steps, its words) is still owed. 2026-12-07: the Stop hook asked agents to walk Finance's
+ * shared-view use case and the planner's rules use case, both waiting on the owner's approval in Requests.
+ */
+const NEEDS_A_SCREEN = new Set(["step-no-control", "never-walked", "stopped-short", "changed-since-walk"])
+function notYetBuilt(flow: UseCase, gaps: Gap[], requests: GapInput["requests"]): Gap[] {
+  const mine = requests.filter((r) => r.useCase && norm(r.useCase) === norm(flow.name))
+  if (!mine.length || mine.some((r) => (r.status ?? "requested") !== "requested")) return gaps
+  return gaps.filter((g) => !NEEDS_A_SCREEN.has(g.kind))
 }
 
 /** A use case's gaps while the owner's question about it is open: his, saying which question they wait on. */

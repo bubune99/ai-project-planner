@@ -14,3 +14,15 @@ export function readableWidth(natural: number, box: number): number | null {
   // Otherwise drawn at 55% of its size, never narrower than the box and never wider than 1,400.
   return Math.round(Math.max(box, Math.min(1400, natural * 0.55)))
 }
+
+/**
+ * How wide to draw a picture that fits its box: never larger than it is, and short enough to be seen whole.
+ *
+ * Owner's screen, 2027-01-01, 3,440 wide: a phone-sized picture was stretched to half the window and only a corner of
+ * it could be seen at once. A very tall picture stays at least 320 wide (or its own width), so it can still be read.
+ */
+export function fittedWidth(natural: { w: number; h: number }, box: number, viewHeight: number): number | null {
+  if (!(natural.w > 0) || !(natural.h > 0) || !(box > 0) || !(viewHeight > 0)) return null
+  const whole = (viewHeight * 0.7 * natural.w) / natural.h
+  return Math.round(Math.min(box, natural.w, Math.max(whole, 320)))
+}

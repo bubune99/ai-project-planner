@@ -74,7 +74,7 @@ export function ChangePair({ projectId, id, title, before, after, onPictureLoad,
             {src ? (
               <a href={local(which)} target="_blank" rel="noreferrer" aria-label={`Open the ${label.toLowerCase()} picture at full size`}>
                 <span className="opx-ch-frame">
-                  <img ref={refs[which]} src={local(which)} alt={`${label}: ${title}`} loading="lazy" onLoad={(e) => { onPictureLoad(e); tryCompare() }} onError={onPictureError} />
+                  <img ref={refs[which]} src={local(which)} alt={`${label}: ${title}`} loading="lazy" onLoad={(e) => { e.currentTarget.closest("a")?.removeAttribute("data-failed"); onPictureLoad(e); tryCompare() }} onError={(e) => { e.currentTarget.closest("a")?.setAttribute("data-failed", ""); onPictureError() }} />
                   {show && diff?.verdict === "some" && diff.boxes.map((b, i) => (
                     <span key={i} className="opx-ch-mark" aria-hidden="true" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }} />
                   ))}
