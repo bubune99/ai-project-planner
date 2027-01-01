@@ -170,6 +170,7 @@ this is where each part lives here. All of it is on main and in production
 | Changes shown before and after, with the owner's judgment | `lib/gates/change-model.ts` | `lib/gates/change-store.ts`, `/api/projects/[id]/gates/changes` | project tab "Changes" (`components/project/opx/ChangesTab.tsx`) |
 | Process maps (a Library document type) | `lib/sops/process-map.ts` | the document's own text, `/api/sops` | `/sops`, drawn by `components/project/opx/ProcessMap.tsx` |
 | Agent tools | `lib/mcp/gate-tools.ts` (classify every new tool in `lib/agents/risk.ts`) | | |
+| Pictures and changes for a Claude page (read-only tools; the picture travels in the answer) | `lib/gates/picture-source.ts` | `lib/gates/picture-store.ts`, `lib/mcp/picture-tools.ts` | the "Project planner live" page in Claude |
 
 Rules that have each cost something:
 
