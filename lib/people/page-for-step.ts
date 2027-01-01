@@ -12,15 +12,18 @@
 const PARAM = /^\[.+\]$/
 const clean = (route: string) => route.split(/[?#]/)[0].replace(/\/+$/, "") || "/"
 
-/** A record's id, not a page's own name: "cmx1vz..." and "order-1116" are, "new" and "slips" are not. */
-const looksLikeId = (seg: string) => PARAM.test(seg) || /\d/.test(seg)
+/** Parameters that take a name, where a record's address has no digit in it: /product/[slug] is /product/navy-tee. */
+const NAMED = /^\[(\.\.\.)?\w*(slug|handle|name|tab|token|key)\]$/i
+
+/** One record of `param`, not a page with its own name: "cmx1vz..." and "order-1116" are an [id]; "new" and "slips" are not. */
+const isRecord = (param: string, seg: string) => PARAM.test(seg) || /\d/.test(seg) || (NAMED.test(param) && seg !== "new")
 
 /** Is `scanned` the page `route` names, either by the same address or as one record of it? */
 export function isPageOf(route: string, scanned: string): boolean {
   const a = clean(route), b = clean(scanned)
   if (a === b) return true
   const as = a.split("/"), bs = b.split("/")
-  return as.length === bs.length && as.every((seg, i) => seg === bs[i] || (PARAM.test(seg) && looksLikeId(bs[i])))
+  return as.length === bs.length && as.every((seg, i) => seg === bs[i] || (PARAM.test(seg) && isRecord(seg, bs[i])))
 }
 
 /** The scanned routes that show `route`: the same address first, then single records of it, in the order given. */

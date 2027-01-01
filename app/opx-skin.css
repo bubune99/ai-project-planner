@@ -1215,6 +1215,7 @@ button.opx-link { min-height: 28px; padding: 2px 6px; display: inline-flex; alig
 /* A picture holds its place until it has loaded, so a change never looks as if it had none. */
 .opx-ch-pair a:not([data-loaded]) { min-height: 240px; display: grid; place-items: center; } .opx-ch-pair a:not([data-loaded]) .opx-ch-frame { width: 100%; }
 .opx-ch-pair a:not([data-loaded])::before { content: "Loading the picture"; grid-area: 1 / 1; color: var(--opx-muted); font-size: 13px; } .opx-ch-pair a:not([data-loaded]) .opx-ch-frame { grid-area: 1 / 1; }
+.opx-ch-pair a[data-failed]:not([data-loaded]) .opx-ch-frame { visibility: hidden; }
 .opx-ch-pair a[data-failed]:not([data-loaded])::before { content: "This picture could not be loaded"; }
 .opx-pf-picnote { align-self: end; justify-self: start; margin: 0 -8px 8px; padding: 3px 8px; border-radius: 8px; background: var(--opx-card); color: var(--opx-ink); font-size: 12px; text-align: left; }
 .opx-fp { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; }

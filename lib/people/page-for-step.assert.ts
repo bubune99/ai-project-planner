@@ -12,6 +12,11 @@ t("a page scanned at one record's address is the page the step names", () => {
   assert.ok(isPageOf("/a/[id]", "/a/x1?step=order"))
 })
 
+t("a record addressed by a name has no digit in it", () => {
+  assert.ok(isPageOf("/product/[slug]", "/product/navy-quarter-zip"))
+  assert.ok(!isPageOf("/product/[slug]", "/product/new"))
+})
+
 t("a page with its own name is not a record", () => {
   assert.ok(!isPageOf("/admin/orders/[id]", "/admin/orders/slips"))
   assert.ok(!isPageOf("/admin/orders/[id]", "/admin/orders/new"))

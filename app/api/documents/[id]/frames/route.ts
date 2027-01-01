@@ -12,7 +12,7 @@ import { parseFlowBlock } from "@/lib/flows/flow-model"
 
 export const dynamic = "force-dynamic"
 
-interface Row { id: string; step: string; kind: string; passed: boolean | null; blob_key: string | null; caption: string | null; env: string | null; captured_at: string }
+interface Row { id: string; step: string; kind: string; passed: boolean | null; blob_key: string | null; url: string | null; caption: string | null; env: string | null; captured_at: string }
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -26,15 +26,16 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     try { flow = parseFlowBlock(doc.content ?? "") } catch { return NextResponse.json({ error: "The flow in this document could not be read" }, { status: 422 }) }
     if (!flow) return NextResponse.json({ steps: [] })
     const rows = (await sql`
-      SELECT id, step, kind, passed, blob_key, caption, env, captured_at FROM flow_frames
-      WHERE document_id = ${id} AND deleted_at IS NULL AND blob_key IS NOT NULL ORDER BY step, captured_at DESC
+      SELECT id, step, kind, passed, blob_key, url, caption, env, captured_at FROM flow_frames
+      WHERE document_id = ${id} AND deleted_at IS NULL AND (blob_key IS NOT NULL OR url LIKE 'https://%') ORDER BY step, captured_at DESC
     `) as Row[]
     const best = bestFrames(rows)
     const { getSignedDownloadUrl, isR2Configured } = await import("@/lib/storage/r2-client")
-    const signed = isR2Configured()
+    if (rows.some((f) => f.blob_key) && !isR2Configured()) return NextResponse.json({ error: "Picture storage is not set up here" }, { status: 503 })
     const steps = await Promise.all(flow.steps.map(async (s) => {
       const f = best.get(s.id)
-      return { id: s.id, title: s.title || s.screen, picture: f?.blob_key && signed ? { url: await getSignedDownloadUrl(f.blob_key, 3600), kind: f.kind, caption: f.caption, env: f.env, at: f.captured_at } : null }
+      const url = f?.blob_key ? await getSignedDownloadUrl(f.blob_key, 3600) : f?.url
+      return { id: s.id, title: s.title || s.screen, picture: f && url ? { url, kind: f.kind, caption: f.caption, env: f.env, at: f.captured_at } : null }
     }))
     return NextResponse.json({ steps }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (error) {

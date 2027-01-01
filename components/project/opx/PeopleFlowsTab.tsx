@@ -176,6 +176,9 @@ export function PeopleFlowsTab({ projectId }: { projectId: string }) {
     if (!ref) return "Not built yet"
     const at = pageForStep(pagesByRoute, ref.route, (p) => !!findControl(p.checklist, ref))
     if (!at) return "This page has not been scanned yet"
+    const hit = at.found ? findControl(at.page.checklist, ref) : null
+    const shot = hit && shotAt(hit.view, hit.control.x + hit.control.w / 2, hit.control.y + hit.control.h / 2)
+    if (has && hit && !(shot && imageOf(at.page, `${hit.view.key}@${shot.id}`))) return "The page: this part has no picture of its own"
     if (!at.found) return has ? "The page: this part was not in its latest scan" : "Not in the latest scan"
     return has ? null : "No screenshot of this step yet"
   }
