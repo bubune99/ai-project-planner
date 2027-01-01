@@ -1,14 +1,16 @@
 #!/bin/bash
-# Daily copy of the planner database, run on the home server (Unraid). Reads only; needs Docker and one settings file:
+# Weekly copy of the planner database, run on the home server (Unraid). Reads only; needs Docker and one settings file:
 #   planner-backup.env (mode 600, never in git):  DATABASE_URL=postgresql://...   (direct address, without "-pooler")
-# planner-backup.sh run     dump, check that the dump can be read, keep 14 days + a Sunday for 90 days + the 1st of each month
-# planner-backup.sh check   warn when the newest good dump is older than 36 hours
+# planner-backup.sh run     dump, check that the dump can be read, keep 90 days + the first of each month
+# planner-backup.sh check   warn when the newest good dump is older than 8 days (a weekly run, and a day's grace)
 set -euo pipefail
 umask 077
 DIR="${BACKUP_DIR:?Set BACKUP_DIR to the folder for the dumps}"
 ENV_FILE="${ENV_FILE:-$DIR/planner-backup.env}"
 IMAGE="${PG_IMAGE:-postgres:17-alpine}"
 TODAY="${TODAY:-$(date +%F)}"
+MAX_HOURS=192
+KEEP_DAYS=90
 mkdir -p "$DIR"
 
 warn() {
@@ -37,13 +39,13 @@ run() {
 # Nothing is removed unless a dump from today exists, so a broken job can never prune the good ones away.
 prune() {
   [ -s "$DIR/planner-$TODAY.dump" ] || return 0
-  local f d age
+  local f d age month=""
+  # Oldest first, so the first dump met in a month is the one kept for good.
   for f in "$DIR"/planner-????-??-??.dump; do
     d=$(basename "$f" .dump); d=${d#planner-}
+    if [ "${d%-*}" != "$month" ]; then month=${d%-*}; continue; fi
     age=$(( ( $(date -d "$TODAY" +%s) - $(date -d "$d" +%s) + 43200 ) / 86400 ))
-    [ "$age" -le 14 ] && continue
-    [ "${d: -2}" = 01 ] && continue
-    [ "$(date -d "$d" +%u)" = 7 ] && [ "$age" -le 90 ] && continue
+    [ "$age" -le "$KEEP_DAYS" ] && continue
     rm -f "$f" "$f.sha256" "$f.proof.json"
   done
 }
@@ -52,7 +54,7 @@ check() {
   local f; f=$(newest)
   if [ -z "$f" ]; then warn "There is no dump at all."; return 1; fi
   local hours=$(( ( $(date +%s) - $(stat -c %Y "$f") ) / 3600 ))
-  if [ "$hours" -gt 36 ]; then warn "The newest dump is $hours hours old ($(basename "$f"))."; return 1; fi
+  if [ "$hours" -gt "$MAX_HOURS" ]; then warn "The newest dump is $(( hours / 24 )) days old ($(basename "$f")). It should run every week."; return 1; fi
   echo "planner backup: newest is $(basename "$f"), $hours hours old"
 }
 
