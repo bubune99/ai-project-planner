@@ -168,6 +168,7 @@ this is where each part lives here. All of it is on main and in production
 | People, personas, use cases, page comparison | `lib/people/people-model.ts` | `lib/people/store.ts`, `/api/projects/[id]/people` | project tab "People and flows" |
 | Walks (an agent uses the product toward a goal; findings and the six scores) | `lib/walks/walk-model.ts` | `lib/walks/store.ts`, `/api/projects/[id]/gates/walks` | under each use case in "People and flows" |
 | Changes shown before and after, with the owner's judgment | `lib/gates/change-model.ts` | `lib/gates/change-store.ts`, `/api/projects/[id]/gates/changes` | project tab "Changes" (`components/project/opx/ChangesTab.tsx`) |
+| Watching a change move from before to after: light copies of a page part, not pictures | `lib/gates/copy-model.ts` (what a copy may hold, private words dotted), `lib/gates/morph-model.ts` (what moved, came, went) | `copiesGz` on the same route, `.../changes/[changeId]/copies`; files beside the pictures, no column (`copiesKey`) | `ChangeMorph.tsx`, drawn by `morph-stage.ts` in a frame with no scripts; taken by far-gates `scan/copy.js` |
 | Process maps (a Library document type) | `lib/sops/process-map.ts` | the document's own text, `/api/sops` | `/sops`, drawn by `components/project/opx/ProcessMap.tsx` |
 | Agent tools | `lib/mcp/gate-tools.ts` (classify every new tool in `lib/agents/risk.ts`) | | |
 

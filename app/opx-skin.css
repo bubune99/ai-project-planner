@@ -1223,6 +1223,18 @@ button.opx-link { min-height: 28px; padding: 2px 6px; display: inline-flex; alig
 .opx-fp-pic { display: grid; place-items: center; height: 220px; border-radius: 10px; overflow: hidden; background: var(--opx-bg); box-shadow: inset 0 0 0 1px var(--opx-line); color: var(--opx-muted); }
 .opx-fp-pic img { width: 100%; height: 100%; object-fit: contain; }
 .opx-ch-mark { position: absolute; border-radius: 6px; box-shadow: 0 0 0 2px #e8590c, 0 0 0 4px rgba(232, 89, 12, .28); background: rgba(232, 89, 12, .10); pointer-events: none; }
+/* A change, watched: the page part moving from before to after (ChangeMorph). */
+.opx-cm { display: grid; gap: 10px; min-width: 0; }
+.opx-cm-box { border-radius: 12px; overflow: hidden; background: var(--opx-bg); box-shadow: inset 0 0 0 1px var(--opx-line); min-width: 0; }
+.opx-cm-stage { display: block; border: 0; margin-inline: auto; max-width: 100%; height: 240px; pointer-events: none; color-scheme: light; }
+.opx-cm-wait { min-height: 240px; display: grid; place-items: center; color: var(--opx-muted); font-size: 13px; }
+.opx-cm-bar { display: flex; align-items: center; gap: 14px; }
+.opx-cm-bar .opx-btn { min-width: 104px; justify-content: center; }
+.opx-cm-slide { flex: 1 1 auto; min-width: 0; max-width: 560px; display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--opx-muted); }
+.opx-cm-slide input { flex: 1 1 auto; min-width: 0; height: 28px; margin: 0; accent-color: var(--opx-accent-strong); cursor: pointer; }
+.opx-cm-say { margin: 0; font-size: 14px; max-width: 80ch; }
+.opx-cm-more { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 700px) { .opx-cm-slide input { height: 44px; } }
 .opx-ch-diff { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
 @media (prefers-reduced-motion: no-preference) { .opx-ch-mark { transition: opacity .15s ease; } }
 /* Choices in a use case: the ways on from a step, in its card and in the drawing. */
