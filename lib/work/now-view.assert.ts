@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import type { Move } from "./moves"
 import { moverName } from "./mover"
-import { columnLabel, finishedIn, headline, moverLabel, rowsOf, shortProject, splitWorking, stoodAt, stopOf, writtenOn, type ActiveCard } from "./now-view"
+import { columnLabel, finishedIn, headline, moverLabel, pausedIn, rowsOf, shortProject, splitWorking, stoodAt, stopOf, writtenOn, type ActiveCard } from "./now-view"
 
 let passed = 0
 const check = (name: string, run: () => void) => { run(); passed++; console.log(`ok ${name}`) }
@@ -44,6 +44,10 @@ check("notes: newest of each project, no tidying run, nothing finished", () => {
   const run = [0, 1, 2, 3, 4].map((i) => card(`t${i}`, { column: "pending", note: { text: "n", by: "tidy", at: new Date(T0 + i * 1000).toISOString() } }))
   const out = writtenOn([...run, card("a", { column: "pending", projectId: "p", note: note(1) }), card("b", { column: "blocked", projectId: "p", note: note(9) }), card("c", { column: "completed", note: note(9) }), card("d")])
   assert.deepEqual(out.map((c) => c.cardId), ["b"])
+})
+check("a card put on pause is counted, not a row; one taken up again is a row", () => {
+  const m = [move("a", "requested", "paused", 1), move("b", "requested", "paused", 1), move("b", "paused", "pending", 2)]
+  assert.equal(pausedIn(m), 1); assert.deepEqual(rowsOf(m).map((r) => r.key), ["b"])
 })
 check("a project's short name", () => { assert.equal(shortProject("Planner (Mission Control)"), "Planner"); assert.equal(shortProject("(Odd"), "(Odd") })
 check("a new move plays from where the card stood", () => { assert.equal(stoodAt(["a", "b"], ["a", "b", "c"]), 1); assert.equal(stoodAt(undefined, ["a", "b"]), 0); assert.equal(stoodAt(["x", "b"], ["a", "b", "c"]), 0) })
