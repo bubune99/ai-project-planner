@@ -76,6 +76,10 @@ export const moverLabel = (by: string | null): string | null => (!by ? null : by
 /** A project's name without what follows it in brackets or after a dash: the Now page names it on every line. */
 export const shortProject = (name: string): string => name.split(/ \(| — |: /)[0].trim() || name
 
+/** Where on its way a card already stood when last looked at, so a new move plays from there. 0 when that is not known. */
+export const stoodAt = (before: readonly string[] | undefined, path: readonly string[]): number =>
+  before && before.length < path.length && before.every((c, i) => c === path[i]) ? before.length - 1 : 0
+
 /** The move in words, for a screen reader and for a column the rail does not show. */
 export const pathWords = (path: readonly string[]): string => path.map(columnLabel).join(" to ")
 
