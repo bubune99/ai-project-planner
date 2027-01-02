@@ -31,6 +31,7 @@ const HOUR = 3_600_000
 const TOGETHER_MS = 4 * 60_000
 const TOGETHER_SIZE = 3
 export const MOST_ROWS = 8
+const SEVERAL = "several agents"
 
 const time = (at: string) => Date.parse(at)
 
@@ -63,7 +64,7 @@ export function rowsOf(moves: readonly Move[], most = MOST_ROWS): MoveRow[] {
     const last = run[run.length - 1], who = new Set(run.map((r) => r.by)), starts = new Set(run.map((r) => r.path[0]))
     rows.push({
       ...last, key: `together-${run[0].key}`, title: `${run.length} cards finished together`, cardIds: run.map((r) => r.key),
-      path: starts.size === 1 ? [run[0].path[0], "completed"] : ["completed"], by: who.size === 1 ? last.by : null,
+      path: starts.size === 1 ? [run[0].path[0], "completed"] : ["completed"], by: who.size === 1 ? last.by : who.has(null) ? null : SEVERAL,
     })
   }
   return rows.sort((a, b) => time(b.at) - time(a.at)).slice(0, most)
@@ -71,6 +72,9 @@ export function rowsOf(moves: readonly Move[], most = MOST_ROWS): MoveRow[] {
 
 /** "Moved by you", "by claude-code"; nothing when the planner did not keep a name. */
 export const moverLabel = (by: string | null): string | null => (!by ? null : by === "owner" ? "you" : by)
+
+/** A project's name without what follows it in brackets or after a dash: the Now page names it on every line. */
+export const shortProject = (name: string): string => name.split(/ \(| — |: /)[0].trim() || name
 
 /** The move in words, for a screen reader and for a column the rail does not show. */
 export const pathWords = (path: readonly string[]): string => path.map(columnLabel).join(" to ")

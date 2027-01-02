@@ -4,7 +4,7 @@
 import Link from "next/link"
 import { ago, fmtDate } from "@/components/project/opx/shared"
 import type { CardPicture } from "@/lib/work/now-pictures"
-import { columnLabel, lastSign, type ActiveCard } from "@/lib/work/now-view"
+import { columnLabel, lastSign, shortProject, type ActiveCard } from "@/lib/work/now-view"
 import { NowPicture } from "./NowPicture"
 
 export const cardHref = (c: { projectId: string; cardId: string }) => `/project/${c.projectId}?step=${c.cardId}`
@@ -12,8 +12,8 @@ const when = (c: ActiveCard) => ago(new Date(lastSign(c)).toISOString())
 
 function State({ card }: { card: ActiveCard }) {
   return card.column === "in-progress"
-    ? <span className="opx-now-state go">{card.project}: in progress{card.heldBy ? `, with ${card.heldBy}` : ""}, {when(card)}</span>
-    : <span className="opx-now-state">{card.project}: note added {ago(card.note?.at)}, card in {columnLabel(card.column)}</span>
+    ? <span className="opx-now-state go">{shortProject(card.project)}: in progress{card.heldBy ? `, with ${card.heldBy}` : ""}, {when(card)}</span>
+    : <span className="opx-now-state">{shortProject(card.project)}: note added {ago(card.note?.at)}, card in {columnLabel(card.column)}</span>
 }
 
 export function Working({ live, noted, quiet, pictures }: { live: ActiveCard[]; noted: ActiveCard[]; quiet: ActiveCard[]; pictures: Record<string, CardPicture> }) {
@@ -26,7 +26,7 @@ export function Working({ live, noted, quiet, pictures }: { live: ActiveCard[]; 
       {lead && (
         <Link href={cardHref(lead)} className="opx-now-lead">
           <NowPicture picture={p} project={lead.project} width={900} />
-          {p && <small>{p.own ? "Picture of this change" : `Newest picture of ${lead.project}, ${fmtDate(p.at)}`}</small>}
+          {p && <small>{p.own ? "Picture of this change" : `Newest picture of ${shortProject(lead.project)}, ${fmtDate(p.at)}`}</small>}
           <b>{lead.title}</b>
           <State card={lead} />
           {lead.note?.text && <span className="opx-now-note">{lead.note.text}</span>}
@@ -42,7 +42,7 @@ export function Working({ live, noted, quiet, pictures }: { live: ActiveCard[]; 
       {quiet.length > 0 && (
         <details className="opx-now-quiet">
           <summary>{quiet.length} more marked in progress, with nothing new for a day or longer</summary>
-          <ul>{quiet.map((c) => <li key={c.cardId}><Link href={cardHref(c)}>{c.title}<small>{c.project}, last sign {when(c)}</small></Link></li>)}</ul>
+          <ul>{quiet.map((c) => <li key={c.cardId}><Link href={cardHref(c)}>{c.title}<small>{shortProject(c.project)}, last sign {when(c)}</small></Link></li>)}</ul>
         </details>
       )}
     </section>

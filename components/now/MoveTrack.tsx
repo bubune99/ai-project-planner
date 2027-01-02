@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ago } from "@/components/project/opx/shared"
 import type { CardPicture } from "@/lib/work/now-pictures"
-import { moverLabel, pathWords, STOPS, stopOf, type MoveRow } from "@/lib/work/now-view"
+import { moverLabel, pathWords, shortProject, STOPS, stopOf, type MoveRow } from "@/lib/work/now-view"
 import { cardHref } from "./Working"
 import { NowPicture } from "./NowPicture"
 
@@ -78,7 +78,7 @@ export function MoveTrack({ rows, week, tidied, pictures }: { rows: MoveRow[]; w
               return (
                 <li key={r.key} className={turn === 0 ? "on" : undefined}>
                   <Link href={r.cardIds.length > 1 ? `/project/${r.projectId}?tab=tasks` : cardHref({ projectId: r.projectId, cardId: last })}>
-                    <span className="opx-now-line"><b>{r.title}</b><small>{r.project}, {ago(r.at)}{who ? `, by ${who}` : ""}</small></span>
+                    <span className="opx-now-line"><b>{r.title}</b><small>{shortProject(r.project)}, {ago(r.at)}{who ? `, by ${who}` : ""}</small></span>
                     <span className="sr-only">{pathWords(r.path)}</span>
                     <Rail row={r} step={step} picture={pictures[last]} />
                   </Link>

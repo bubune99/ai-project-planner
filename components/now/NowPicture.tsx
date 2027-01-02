@@ -13,7 +13,7 @@ export function NowPicture({ picture, project, width, count }: { picture?: CardP
     <span className="opx-now-pic" aria-hidden>
       {show
         // eslint-disable-next-line @next/next/no-img-element
-        ? <img src={`/api/now/picture?source=${picture.source}&id=${picture.id}&w=${width}`} alt="" loading="lazy" onError={() => setFailed(picture.id)} />
+        ? <img src={`/api/now/picture?source=${picture.source}&id=${picture.id}&w=${width}`} alt="" onError={() => setFailed(picture.id)} />
         : !count && <em>{initials(project)}</em>}
       {!!count && <b>{count}</b>}
     </span>
