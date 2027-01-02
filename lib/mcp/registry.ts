@@ -34,7 +34,7 @@ export interface RegisterToolTarget {
  * Only tools checked to write nothing at all belong here (risk.assert.ts checks each is classed as a read).
  */
 export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
-  "gate_changes", "gate_pictures", "gate_picture", "gate_status", "flow_frames", "list_awaiting_unlocks",
+  "card_moves", "gate_changes", "gate_pictures", "gate_picture", "gate_status", "flow_frames", "list_awaiting_unlocks",
 ])
 
 /** Adapts an MCP SDK v2 server to ToolRegistry. Handlers get the parsed args only, as before. */
