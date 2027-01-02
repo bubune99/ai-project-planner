@@ -17,6 +17,8 @@ import { registerCatchupTools } from "./catchup-tools"
 import { registerUiTools } from "./ui-tools"
 import { registerFlowTools } from "./flow-tools"
 import { registerGateTools } from "./gate-tools"
+import { registerPictureTools } from "./picture-tools"
+import { registerMoveTools } from "./move-tools"
 import { registerDirectionTools } from "./direction-tools"
 import { registerQueueTools } from "./queue-tools"
 import { cardReferences, registerCardRefTools } from "./card-ref-tools"
@@ -51,9 +53,10 @@ import {
   listSourcesForStep,
   listSourcesForJob,
 } from "@/lib/db/backbone"
-import { addQuestionUseCases, buildQuestionInput } from "@/lib/inbox"
+import { addQuestionUseCases, buildQuestionInput, questionParts } from "@/lib/inbox"
 import { notifyOwner } from "@/lib/notify/owner"
 import { holdCardForQuestion } from "@/lib/work/question-hold"
+import { moverName } from "@/lib/work/mover"
 import { visibleStepPredicate } from "@/lib/db/agent-task-access"
 import {
   validateMcpApiKey,
@@ -1029,14 +1032,14 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
         workKind: z.enum(["task", "initiative", "upkeep", "owner"]).optional().describe("'owner' for something only the owner can do (keys, dashboards, accounts, payments): shown as Needs you and never sent to an agent. Change what kind of card it is. An initiative is never in progress itself."),
         projectId: z.string().uuid().optional().describe("Move the task, with its subtasks, to this project: for work filed on the wrong project. A subtask cannot be moved on its own."),
         reason: z.string().max(500).optional().describe("Why the card will not be done. Required with status 'closed' (obsolete, duplicate, decided against); shown on the card"),
-        claimedBy: z.string().max(80).optional().describe("Your agent name. With status 'in-progress' it marks you as holding the card, so the board shows who has it. Moving it out of in-progress lets go."),
+        claimedBy: z.string().max(80).optional().describe("Your agent name: send it with every move, so the Now view can say who moved the card. With status 'in-progress' it marks you as holding the card, so the board shows who has it. Moving it out of in-progress lets go."),
       },
       async ({ taskId: taskIdInput, title, description, status, priority, progress, tags, dueDate, claimedBy, workKind, projectId, reason }) => {
         try {
           requireMcpScope("write")
           const taskId = await resolveStepId(sql as never, getMcpUserId(), taskIdInput)
           const [found] = await sql`
-            SELECT project_id, status, work_kind, parent_task_id FROM project_steps WHERE id = ${taskId} AND deleted_at IS NULL
+            SELECT project_id, status, work_kind, parent_task_id, claimed_by_id FROM project_steps WHERE id = ${taskId} AND deleted_at IS NULL
           `
           if (!found) return mcpError("Task not found")
           let step = found
@@ -1108,6 +1111,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
                                     ELSE completed_at END,
                 updated_at = NOW()
             WHERE id = ${taskId} AND deleted_at IS NULL
+              AND set_config('app.mover', ${moverName({ by: claimedBy, holder: step.claimed_by_id })}, true) IS NOT NULL
             RETURNING id, title, status, progress, parent_task_id
           `
           return mcpResponse({
@@ -4291,7 +4295,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
 
     server.tool(
       "list_awaiting_unlocks",
-      "Owner query: list all agent jobs currently in status 'awaiting-unlock'. This is 'what's waiting for me?'.",
+      "Owner query: list all agent jobs currently in status 'awaiting-unlock'. This is 'what's waiting for me?'. Each question comes with its options and context.",
       {
         limit: z.number().optional().describe("Max results (default: 50)"),
       },
@@ -4304,6 +4308,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
               id: j.id,
               title: j.title,
               unlock_prompt: j.unlock_prompt,
+              ...questionParts(j),
               parent_step_id: j.parent_step_id,
               worker_id: j.worker_id,
               created_at: j.created_at,
@@ -7334,6 +7339,8 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
   // Flow-first planning: flows, branches, owner-approved merges, button checks (lib/mcp/flow-tools.ts)
   registerFlowTools(server)
   registerGateTools(server)
+  registerPictureTools(server)
+  registerMoveTools(server)
   // Direction: how the owner wants each kind of decision made (lib/mcp/direction-tools.ts)
   registerDirectionTools(server)
   registerQueueTools(server)

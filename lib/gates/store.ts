@@ -317,7 +317,7 @@ export async function loadPage(row: ChecklistRow) {
   const { getSignedDownloadUrl, isR2Configured } = await import("@/lib/storage/r2-client")
   const extracts = images.filter((i) => i.kind === "extract").map((i) => i.ref_key)
   const signed = isR2Configured()
-    ? await Promise.all(images.filter((i) => i.kind !== "extract").map(async (i) => ({ kind: i.kind, key: i.ref_key, url: await getSignedDownloadUrl(i.blob_key, 3600), capturedAt: iso(i.captured_at) })))
+    ? await Promise.all(images.filter((i) => i.kind !== "extract").map(async (i) => ({ id: i.id, kind: i.kind, key: i.ref_key, url: await getSignedDownloadUrl(i.blob_key, 3600), capturedAt: iso(i.captured_at) })))
     : []
   const prev = await latestFor(row.project_id, row.route, row.version)
   return {

@@ -23,17 +23,26 @@ export interface ToolRegistry {
 export interface RegisterToolTarget {
   registerTool(
     name: string,
-    config: { description?: string; inputSchema?: z.ZodObject<ZodRawShape> },
+    config: { description?: string; inputSchema?: z.ZodObject<ZodRawShape>; annotations?: { readOnlyHint?: boolean } },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     cb: (args: any) => any,
   ): unknown
 }
 
+/**
+ * Tools marked read-only for the client, so a Claude page can refresh them without asking each time.
+ * Only tools checked to write nothing at all belong here (risk.assert.ts checks each is classed as a read).
+ */
+export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  "card_moves", "gate_changes", "gate_pictures", "gate_picture", "gate_status", "flow_frames", "list_awaiting_unlocks",
+])
+
 /** Adapts an MCP SDK v2 server to ToolRegistry. Handlers get the parsed args only, as before. */
 export function toRegistry(server: RegisterToolTarget): ToolRegistry {
   return {
     tool(name, description, shape, handler) {
-      server.registerTool(name, { description, inputSchema: z.object(shape) }, (args) => handler(args))
+      const annotations = READ_ONLY_TOOLS.has(name) ? { annotations: { readOnlyHint: true } } : {}
+      server.registerTool(name, { description, inputSchema: z.object(shape), ...annotations }, (args) => handler(args))
     },
   }
 }

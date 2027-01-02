@@ -21,6 +21,7 @@ import { DOCK_MIN_VIEWPORT, dockAllowed } from "@/lib/ade/dock"
  */
 const PAGE_META: Record<string, { title: string; sub: string; jump?: false }> = {
   "/dashboard": { title: "Dashboard", sub: "Across every project" },
+  "/now": { title: "Now", sub: "What is being worked on and what just moved" },
   "/projects": { title: "Projects", sub: "All ventures and initiatives" },
   "/todos": { title: "Today", sub: "Daily focus and tasks" },
   "/inbox": { title: "Inbox", sub: "Questions waiting on you" },
@@ -271,6 +272,12 @@ export function DashboardLayout({ children, noPad, hideTopbarOnPhone }: Dashboar
               <Icon name="sparkle" size={14} />
               <span>Assistant</span>
             </button>
+            {/* Too narrow for the assistant beside the page: this opens it as its own page. Phones have Ask in the bottom bar. */}
+            {vp !== "desktop" && !pathname.startsWith("/chat") && (
+              <Link href="/chat" className="j-btn j-btn-icon j-btn-ghost j-ask-narrow" data-ui="nav.ask" title="Ask the assistant" aria-label="Ask the assistant">
+                <Icon name="sparkle" size={16} />
+              </Link>
+            )}
             {/* Report a problem from any page: pick the part that is wrong, then say what. Right-click was the only way in. */}
             <button
               className="j-btn j-btn-ghost"

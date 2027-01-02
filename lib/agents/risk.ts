@@ -42,6 +42,7 @@ export const PLANNER_TOOL_RISK: Readonly<Record<string, PlannerToolMeta>> = {
   list_decisions: R, list_document_versions: R, list_documents: R, list_ideas: R, list_phases: R, list_projects: R,
   list_sources_for_job: R, list_sources_for_step: R, list_stale_surfaces: R, list_todos: R, list_workers: R,
   catch_me_up: R, my_work: R, show_unit: R, go_to: R, planner_agent_guide: R, project_workload: R, find_cards: R, list_reports: R, get_card: R, wait_for_work: R, read_document: R, resolve_workspace: R, search_chats: R, search_memory: R,
+  gate_status: R, gate_plan: R, gate_guides: R, card_moves: R, gate_changes: R, gate_pictures: R, gate_picture: R,
   flow_get: R, flow_diff: R, flow_frames: R, queue_answers: R, list_blockers: R, upkeep_runs: R, lessons_waiting: R, work_owed: R, work_thread: R, direction_for: R,
 
   // ── finance (money domain): never in the in-app chat ──
@@ -66,6 +67,9 @@ export const PLANNER_TOOL_RISK: Readonly<Record<string, PlannerToolMeta>> = {
   flow_save: W, flow_branch: W, flow_check_run: W, flow_attach_frame: W, flow_update_frame: W,
   // deletes screenshots the owner's retention rule no longer keeps (pinned and latest-passing are never touched)
   flow_prune_frames: W,
+  // the page checks record: written by the agents that do the checking
+  gate_save_checklist: W, gate_record_check: W, gate_attach_image: W, gate_plan_seed: W, gate_plan_change: W, gate_intake_answer: W,
+  gate_guide_save: W, gate_prune_images: W,
   // merging applies the owner's inbox answer; the tool refuses without a "Merge" answer
   flow_merge: W,
 

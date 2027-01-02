@@ -34,6 +34,7 @@ export const PAGES: ReadonlyArray<{ key: string; label: string; path: string; al
   { key: "finance", label: "Finance", path: "/finance", aliases: ["money", "net worth"] },
   { key: "memory", label: "Memory", path: "/memory", aliases: ["knowledge base", "notes"] },
   { key: "agents", label: "Agents", path: "/agents", aliases: ["agent jobs", "workers"] },
+  { key: "now", label: "Now", path: "/now", aliases: ["in progress", "what is being worked on", "what moved"] },
   { key: "calendar", label: "Calendar", path: "/calendar", aliases: ["schedule", "events"] },
   { key: "chat", label: "AI Chat", path: "/chat", aliases: ["full chat", "chat history", "conversations"] },
   { key: "sops", label: "SOPs", path: "/sops", aliases: ["procedures", "standard operating procedures"] },
