@@ -11,7 +11,7 @@ import { changedLooks, changedPlaces, lookOf, pairUp, sameDrawing, sameWords, ty
 
 /** What the frame starts as: an empty page that lets nothing in. */
 export const STAGE_PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;height:100%;overflow:hidden;background:#fff}
+html,body{margin:0;height:100%;overflow:hidden}
 #at{position:absolute;left:0;top:0;transform-origin:0 0}
 .scene{position:absolute;inset:0}.scene[hidden]{display:none}
 .p,.w,.a,.s{position:absolute;box-sizing:border-box;margin:0;padding:0}.w,.a,.s{left:0;top:0;width:100%;height:100%}

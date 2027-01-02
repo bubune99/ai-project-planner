@@ -56,6 +56,14 @@ export const sameWords = (p: Piece, q: Piece) => ownWords(p) === ownWords(q)
 export const sameDrawing = (a: Copy, p: Piece, b: Copy, q: Piece) => same(p.v, q.v) && (p.i === undefined ? undefined : a.images[p.i]) === (q.i === undefined ? undefined : b.images[q.i])
 
 const visible = (r: Rect) => r[2] > 1 && r[3] > 1
+/** Where a piece is really drawn, from its parent's corner: a row with no color of its own is only as wide as its words. */
+function ink(c: Copy, p: Piece): Rect {
+  const l = lookOf(c, p)
+  if (p.v || p.i !== undefined || l.backgroundColor || l.backgroundImage || l.boxShadow || Object.keys(l).some((k) => /^border\w+Width$/.test(k))) return p.r
+  const inside = [...(p.t ?? []).map(([x, y, w, h]): Rect => [x, y, w, h]), ...(p.c ?? []).map((k) => ink(c, k))].filter(visible)
+  const r = inside.length ? around(inside)! : null
+  return r ? [p.r[0] + r[0] - 4, p.r[1] + r[1] - 2, Math.min(r[2] + 8, p.r[2] + 8), r[3] + 4] : p.r
+}
 /**
  * The places where something really changed, in the copies' own pixels: new, gone, or different looks or words.
  * Pieces that only moved aside are not marked. A change inside a marked place is not marked again.
@@ -64,16 +72,14 @@ export function changedPlaces(a: Copy, b: Copy, pairs = pairUp(a.root, b.root), 
   const out: Rect[] = [], matched = new Set(pairs.values())
   const add = (r: Rect, from: Copy) => { if (visible(r)) out.push([Math.max(0, r[0]), Math.max(0, r[1]), Math.min(from.w, r[2]), Math.min(from.h, r[3])]) }
   const gone = (p: Piece, ox: number, oy: number) => {
-    const r: Rect = [ox + p.r[0], oy + p.r[1], p.r[2], p.r[3]]
-    const q = pairs.get(p)
-    if (!q) return add(r, a)
-    for (const c of p.c ?? []) gone(c, r[0], r[1])
+    const at = ink(a, p)
+    if (!pairs.get(p)) return add([ox + at[0], oy + at[1], at[2], at[3]], a)
+    for (const c of p.c ?? []) gone(c, ox + p.r[0], oy + p.r[1])
   }
   const now = (q: Piece, p: Piece | undefined, ox: number, oy: number) => {
-    const r: Rect = [ox + q.r[0], oy + q.r[1], q.r[2], q.r[3]]
-    if (!p) return add(r, b)
-    if (!sameWords(p, q) || !sameDrawing(a, p, b, q) || changedLooks(a, p, b, q).length) return add(r, b)
-    for (const c of q.c ?? []) now(c, matched.has(c) ? back.get(c) : undefined, r[0], r[1])
+    const at = ink(b, q)
+    if (!p || !sameWords(p, q) || !sameDrawing(a, p, b, q) || changedLooks(a, p, b, q).length) return add([ox + at[0], oy + at[1], at[2], at[3]], b)
+    for (const c of q.c ?? []) now(c, matched.has(c) ? back.get(c) : undefined, ox + q.r[0], oy + q.r[1])
   }
   const back = new Map([...pairs].map(([p, q]) => [q, p]))
   now(b.root, a.root, 0, 0)

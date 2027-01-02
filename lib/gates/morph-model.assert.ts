@@ -12,7 +12,7 @@ ok("a piece slipped in between does not shift the pairs after it", () => {
   const a = P("root", [0, 0, 200, 90], "", [P("li", [0, 0, 200, 30], "One"), P("li", [0, 30, 200, 30], "Two"), P("li", [0, 60, 200, 30], "Three")])
   const b = P("root", [0, 0, 200, 120], "", [P("li", [0, 0, 200, 30], "One"), P("li", [0, 30, 200, 30], "New"), P("li", [0, 60, 200, 30], "Two"), P("li", [0, 90, 200, 30], "Three")])
   assert.deepEqual(names(pairUp(a, b)), ["root>root", "One>One", "Two>Two", "Three>Three"])
-  assert.deepEqual(changedPlaces(C(a), C(b)), [[0, 30, 200, 30]], "only the new one is marked, not the two that moved down")
+  assert.deepEqual(changedPlaces(C(a), C(b)), [[0, 28, 200, 20]], "only the new one is marked, close around its words, not the two that moved down")
 })
 
 ok("words that changed stay the same piece; a row that moved is followed", () => {
@@ -29,9 +29,15 @@ ok("new looks are marked once, where they are; the same copy marks nothing", () 
   assert.deepEqual(changedPlaces(C(a), C(a)), [])
 })
 
+ok("a wide row with no color of its own is marked around its words; a colored one whole", () => {
+  const a = P("root", [0, 0, 200, 200], "", []), line = (s: number): Piece => ({ k: "p", r: [0, 100, 200, 30], s, t: [[20, 5, 60, 16, "Saved."]] })
+  assert.deepEqual(changedPlaces(C(a), C(P("root", [0, 0, 200, 200], "", [line(0)]))), [[16, 103, 68, 20]])
+  assert.deepEqual(changedPlaces(C(a), C(P("root", [0, 0, 200, 200], "", [line(1)]))), [[0, 100, 200, 30]])
+})
+
 ok("something that went is marked where it was", () => {
   const a = P("root", [0, 0, 200, 200], "", [P("p", [0, 0, 100, 20], "Keep"), P("bar", [0, 150, 200, 40], "1 favorite")]), b = P("root", [0, 0, 200, 200], "", [P("p", [0, 0, 100, 20], "Keep")])
-  assert.deepEqual(changedPlaces(C(a), C(b)), [[0, 150, 200, 40]])
+  assert.deepEqual(changedPlaces(C(a), C(b)), [[0, 148, 200, 20]])
 })
 
 ok("places that touch become one", () => {
