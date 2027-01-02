@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import type { Move } from "./moves"
 import { moverName } from "./mover"
-import { columnLabel, finishedIn, headline, moverLabel, rowsOf, shortProject, splitWorking, stopOf, writtenOn, type ActiveCard } from "./now-view"
+import { columnLabel, finishedIn, headline, moverLabel, rowsOf, shortProject, splitWorking, stoodAt, stopOf, writtenOn, type ActiveCard } from "./now-view"
 
 let passed = 0
 const check = (name: string, run: () => void) => { run(); passed++; console.log(`ok ${name}`) }
@@ -46,6 +46,7 @@ check("notes: newest of each project, no tidying run, nothing finished", () => {
   assert.deepEqual(out.map((c) => c.cardId), ["b"])
 })
 check("a project's short name", () => { assert.equal(shortProject("Planner (Mission Control)"), "Planner"); assert.equal(shortProject("(Odd"), "(Odd") })
+check("a new move plays from where the card stood", () => { assert.equal(stoodAt(["a", "b"], ["a", "b", "c"]), 1); assert.equal(stoodAt(undefined, ["a", "b"]), 0); assert.equal(stoodAt(["x", "b"], ["a", "b", "c"]), 0) })
 check("the line on top", () => {
   assert.equal(headline({ live: 1, finished: 3, week: false }), "1 card being worked on, 3 finished in the last day.")
   assert.equal(headline({ live: 0, finished: 0, week: true }), "No card being worked on, 0 finished this week.")

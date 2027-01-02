@@ -8,38 +8,39 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ago } from "@/components/project/opx/shared"
 import type { CardPicture } from "@/lib/work/now-pictures"
-import { moverLabel, pathWords, shortProject, STOPS, stopOf, type MoveRow } from "@/lib/work/now-view"
+import { moverLabel, pathWords, shortProject, stoodAt, STOPS, stopOf, type MoveRow } from "@/lib/work/now-view"
 import { cardHref } from "./Working"
 import { NowPicture } from "./NowPicture"
 
 const STEP_MS = 900
 const left = (stop: number) => stop * 20 + 10
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
-const stamp = (r: MoveRow) => `${r.key}@${r.at}`
 
-/** Plays rows in turn. `at` is the row being played and how far along its path it is. */
+interface Turn { key: string; from: number }
+
+/** Plays rows in turn: whose turn it is, and how far along its path it is. */
 function usePlayback(rows: MoveRow[]) {
-  const [now, setNow] = useState<{ queue: string[]; step: number } | null>(null)
-  const seen = useRef<Set<string> | null>(null)
-  const play = useCallback((list: MoveRow[]) => { if (list.length && !calm()) setNow({ queue: list.map((r) => r.key), step: 0 }) }, [])
+  const [now, setNow] = useState<{ queue: Turn[]; step: number } | null>(null)
+  const seen = useRef<Map<string, MoveRow>>(new Map())
+  const play = useCallback((queue: Turn[]) => { if (queue.length && !calm()) setNow({ queue, step: queue[0].from }) }, [])
   useEffect(() => {
-    // The first time everything plays, oldest first; later only what is new since the last look.
-    const fresh = rows.filter((r) => !seen.current?.has(stamp(r))).reverse()
-    seen.current = new Set(rows.map(stamp))
-    play(fresh)
+    // The first time everything plays, oldest first; later only what is new since the last look, from where it stood.
+    const before = seen.current
+    seen.current = new Map(rows.map((r) => [r.key, r]))
+    play(rows.filter((r) => before.get(r.key)?.at !== r.at).reverse().map((r) => ({ key: r.key, from: stoodAt(before.get(r.key)?.path, r.path) })))
   }, [rows, play])
   useEffect(() => {
     if (!now) return
-    const row = rows.find((r) => r.key === now.queue[0])
+    const row = rows.find((r) => r.key === now.queue[0].key)
     const t = setTimeout(() => setNow((n) => {
       if (!n) return n
       if (row && n.step < row.path.length - 1) return { ...n, step: n.step + 1 }
       const queue = n.queue.slice(1)
-      return queue.length ? { queue, step: 0 } : null
-    }), now.step === 0 ? STEP_MS / 2 : STEP_MS)
+      return queue.length ? { queue, step: queue[0].from } : null
+    }), now.step === now.queue[0].from ? STEP_MS / 2 : STEP_MS)
     return () => clearTimeout(t)
   }, [now, rows])
-  return { now, playAll: () => play([...rows].reverse()), stop: () => setNow(null) }
+  return { now, playAll: () => play([...rows].reverse().map((r) => ({ key: r.key, from: 0 }))), stop: () => setNow(null) }
 }
 
 function Rail({ row, step, picture }: { row: MoveRow; step: number; picture?: CardPicture }) {
@@ -72,8 +73,8 @@ export function MoveTrack({ rows, week, tidied, pictures }: { rows: MoveRow[]; w
           <div className="opx-now-stops" aria-hidden>{STOPS.map((s) => <span key={s}>{s}</span>)}</div>
           <ol className={`opx-now-track${now ? " playing" : ""}`}>
             {rows.map((r) => {
-              const turn = now ? now.queue.indexOf(r.key) : -1
-              const step = turn === 0 ? Math.min(now!.step, r.path.length - 1) : turn > 0 ? 0 : r.path.length - 1
+              const turn = now ? now.queue.findIndex((q) => q.key === r.key) : -1
+              const step = turn === 0 ? Math.min(now!.step, r.path.length - 1) : turn > 0 ? now!.queue[turn].from : r.path.length - 1
               const who = moverLabel(r.by), last = r.cardIds[r.cardIds.length - 1]
               return (
                 <li key={r.key} className={turn === 0 ? "on" : undefined}>
