@@ -3,7 +3,8 @@
  *
  * GET  /api/projects/[id]/gates/changes[?pictures=0]   the changes with their pictures, and what the owner's judgments add up to
  * POST /api/projects/[id]/gates/changes
- *        { action: "create", title, why, stage: "mock" | "staging" | "production", route?, checkKey?, build?, beforeBase64, afterBase64, agent? }
+ *        { action: "create", title, why, stage: "mock" | "staging" | "production", route?, checkKey?, build?, beforeBase64, afterBase64, copiesGz?, agent? }
+ *        copiesGz: the moments to watch it with (lib/gates/copy-model.ts Frame[]), gzipped and base64; left out, it is kept with pictures only
  *        { action: "judge", id, verdict: "good" | "bad", note? }   the owner only, signed in
  */
 import { type NextRequest, NextResponse } from "next/server"

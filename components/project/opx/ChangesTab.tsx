@@ -1,22 +1,23 @@
 "use client"
 
 /*
- * Changes tab: every change made to a screen, shown before and after with real
- * screenshots, what it answers and where it was proved. The owner says whether
+ * Changes tab: every change made to a screen, moving from before to after and
+ * replayed as often as wanted (the two real screenshots are one press away),
+ * what it answers and where it was proved. The owner says whether
  * each was a good change, with their thoughts; those are the lessons the next
  * change is made with. Display only: counts and wording come from
  * lib/gates/change-model.
  */
 
 import { useState, useEffect, useRef } from "react"
-import { ChangePair } from "./ChangePair"
+import { ChangeMorph } from "./ChangeMorph"
 import { fittedWidth, readableWidth } from "@/lib/gates/picture-fit"
 import { ThumbsDown, ThumbsUp } from "lucide-react"
 import { STAGE_WORD, type Lessons, type StoredChange } from "@/lib/gates/change-model"
 import { Failed, Loading, Seg, ago, useJson } from "./shared"
 import { CHANGES_JUDGED_EVENT } from "@/lib/project/needs-you"
 
-type Shown = StoredChange & { before: string | null; after: string | null }
+type Shown = StoredChange & { before: string | null; after: string | null; copies?: boolean }
 interface Data { changes: Shown[]; lessons: Lessons; line: string; canJudge: boolean }
 
 export function ChangesTab({ projectId }: { projectId: string }) {
@@ -114,7 +115,7 @@ export function ChangesTab({ projectId }: { projectId: string }) {
             <div><h3>{c.title}</h3><p className="opx-muted">{c.why}</p></div>
             <small className="opx-muted">{STAGE_WORD[c.stage]}{c.build ? ` · ${c.build}` : ""}{c.route ? ` · ${c.route}` : ""} · {ago(c.at)}</small>
           </div>
-          <ChangePair projectId={projectId} id={c.id} title={c.title} before={c.before} after={c.after} onPictureLoad={onPictureLoad} onPictureError={onPictureError} />
+          <ChangeMorph projectId={projectId} id={c.id} title={c.title} copies={!!c.copies} before={c.before} after={c.after} onPictureLoad={onPictureLoad} onPictureError={onPictureError} />
           {c.verdict ? (
             <p className="opx-ch-said"><span className={`opx-pf-dot ${c.verdict === "good" ? "ok" : "bad"}`} /><b>You said: {c.verdict === "good" ? "a good change" : "not a good change"}.</b> {c.note}{data.canJudge && <button type="button" className="opx-pf-add" onClick={(e) => {
               // Never disabled (walk 2026-11-24: a dimmed button with a hover tip did nothing a person could see). Turning a
