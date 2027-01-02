@@ -12,6 +12,8 @@ const iso = (d: string | Date) => new Date(d).toISOString()
 
 /** More than any day has held; a run of tidying must arrive whole to be folded. */
 const MOST_MOVES = 1000
+/** Cards in progress come first, so a day of tidying notes never pushes one off. */
+const MOST_CARDS = 1000
 
 export async function readMoves(w: Where): Promise<Move[]> {
   const rows = (await sql`
@@ -44,8 +46,8 @@ export async function readActive(w: Where) {
      WHERE p.user_id = ${w.userId} AND s.deleted_at IS NULL
        AND (${w.projectId}::uuid IS NULL OR p.id = ${w.projectId}::uuid)
        AND (s.status = 'in-progress' OR n.created_at > ${w.since}::timestamptz)
-     ORDER BY COALESCE(n.created_at, s.updated_at) DESC
-     LIMIT 200
+     ORDER BY (s.status = 'in-progress') DESC, COALESCE(n.created_at, s.updated_at) DESC
+     LIMIT ${MOST_CARDS}
   `) as CardRow[]
   return rows.map((r) => ({
     cardId: r.id, title: r.title, column: r.status, heldBy: r.claimed_by_id, projectId: r.project_id, project: r.project_name,
