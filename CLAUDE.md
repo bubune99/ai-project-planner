@@ -220,6 +220,11 @@ see in the UI and that is wrong." Since migration 071 (main d7019fe) the project
   (`project_steps.source_todo_id`, `todos.step_id`); those copies are being taken off his list (card 5e494913).
 - The `feature_requests` table (0 rows) is an older attempt and is not used by the board.
 
+- **The Now page** (`/now`, `components/now/`) shows what is being worked on and cards moving. Rules in `lib/work/moves.ts`
+  and `lib/work/now-view.ts`; agents read the same with `card_moves`. Every code path that changes a card's `status` must
+  say who did it inside that UPDATE: `AND set_config('app.mover', ${moverName({...})}, true) IS NOT NULL`
+  (`lib/work/mover.ts`; the trigger of migration 091 writes it on the move).
+
 Note the Decisions tab reads `architecture_decisions` (ADRs, 8 rows) while
 `create_decision` writes `mlp_why_decisions` (80 rows) — they are different
 tables, which is why that tab looks unused.

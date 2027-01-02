@@ -9,6 +9,7 @@ import { sql } from "@/lib/db/client"
 import { getAuthContext, verifyProjectWriteAccess } from "@/lib/auth/auth-utils"
 import { startMove, type WorkRow } from "@/lib/work/pipeline"
 import { sendNow } from "@/lib/work/send"
+import { moverName } from "@/lib/work/mover"
 import { isUuid } from "@/lib/api/ids"
 
 export const dynamic = "force-dynamic"
@@ -31,7 +32,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     const move = startMove(step)
     if (!move.send) return NextResponse.json({ error: move.why || "This card cannot be started" }, { status: 409 })
     if (move.to) {
-      await sql`UPDATE project_steps SET status = ${move.to}, updated_at = NOW() WHERE id = ${stepId}`
+      await sql`UPDATE project_steps SET status = ${move.to}, updated_at = NOW()
+                 WHERE id = ${stepId} AND set_config('app.mover', ${moverName({ session: auth.authType === "session", holder: step.claimed_by_id })}, true) IS NOT NULL`
       step.status = move.to
     }
     const sent = await sendNow(step, projectId, auth.userId)

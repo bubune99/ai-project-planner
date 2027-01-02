@@ -32,6 +32,7 @@ export async function closeFixCards(projectId: string, markers: string[]): Promi
      WHERE project_id = ${projectId} AND deleted_at IS NULL AND status NOT IN ('completed', 'cancelled')
        AND metadata->>'source' = 'check'
        AND EXISTS (SELECT 1 FROM unnest(${markers}::text[]) m WHERE position(m in description) > 0)
+       AND set_config('app.mover', 'the page check', true) IS NOT NULL
     RETURNING id
   `) as { id: string }[]
   return rows.length

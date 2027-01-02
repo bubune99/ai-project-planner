@@ -7,6 +7,7 @@
  */
 
 import { sendIfMoved, withdrawIfMoved, withdrawNow } from "@/lib/work/send";
+import { moverName } from "@/lib/work/mover";
 import type { WorkRow } from "@/lib/work/pipeline";
 import { type NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db/client";
@@ -206,7 +207,8 @@ export async function PATCH(
     // An agent taking a card names itself, so the board shows who holds it (only an agent's key may claim).
     const claimedBy = authType !== "session" && typeof body.claimed_by === "string" && body.claimed_by.trim() ? body.claimed_by.trim().slice(0, 80) : null;
     // Where the card was, so a move into Up next or In progress can send it to an agent (lib/work/pipeline.ts).
-    const [before] = (await sql`SELECT status, work_kind FROM project_steps WHERE id = ${stepId} AND project_id = ${projectId} AND deleted_at IS NULL`) as { status: string; work_kind: string | null }[];
+    const [before] = (await sql`SELECT status, work_kind, claimed_by_id FROM project_steps WHERE id = ${stepId} AND project_id = ${projectId} AND deleted_at IS NULL`) as { status: string; work_kind: string | null; claimed_by_id: string | null }[];
+    const mover = moverName({ session: authType === "session", agent: body.agent === true, by: typeof body.by === "string" ? body.by : claimedBy, holder: before?.claimed_by_id });
     // An initiative holds tasks; its tasks are worked, so it is never in progress itself (owner, 2026-11-16).
     if (before && (workKind ?? before.work_kind) === "initiative" && (status ?? before.status) === "in-progress") {
       return NextResponse.json({ error: "An initiative is never in progress itself: move one of its tasks instead" }, { status: 400 });
@@ -247,6 +249,7 @@ export async function PATCH(
       WHERE id = ${stepId}
         AND project_id = ${projectId}
         AND deleted_at IS NULL
+        AND set_config('app.mover', ${mover}, true) IS NOT NULL
       RETURNING *
     `;
 

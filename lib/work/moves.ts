@@ -9,6 +9,8 @@
 export interface Move {
   id: string; cardId: string; title: string; projectId: string; project: string
   from: string; to: string; at: string
+  /** Who moved it: "owner" or an agent's name. Null for moves from before names were kept (migration 091). */
+  by: string | null
 }
 export interface Batch { projectId: string; project: string; from: string; to: string; count: number; from_at: string; to_at: string }
 

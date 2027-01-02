@@ -21,6 +21,7 @@ import { DOCK_MIN_VIEWPORT, dockAllowed } from "@/lib/ade/dock"
  */
 const PAGE_META: Record<string, { title: string; sub: string; jump?: false }> = {
   "/dashboard": { title: "Dashboard", sub: "Across every project" },
+  "/now": { title: "Now", sub: "What is being worked on and what just moved" },
   "/projects": { title: "Projects", sub: "All ventures and initiatives" },
   "/todos": { title: "Today", sub: "Daily focus and tasks" },
   "/inbox": { title: "Inbox", sub: "Questions waiting on you" },

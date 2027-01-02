@@ -22,7 +22,7 @@ const MOST_MOVES = 200
 export function registerMoveTools(server: ToolRegistry): void {
   server.tool(
     "card_moves",
-    "What is being worked on and what just moved, across every project or one. working: cards in progress with who holds them and the newest note. noted: cards somebody wrote on since then that are in another column. moves: each card's column before and after, newest first. batches: many cards given the same move seconds apart, one line each.",
+    "What is being worked on and what just moved, across every project or one. working: cards in progress with who holds them and the newest note. noted: cards somebody wrote on since then that are in another column. moves: each card's column before and after and who moved it (by), newest first. batches: many cards given the same move seconds apart, one line each.",
     {
       projectId: z.string().optional().describe("Only this project. Leave out for every project"),
       since: z.string().optional().describe("ISO time to start from (default: the last 24 hours; at most 14 days)"),
