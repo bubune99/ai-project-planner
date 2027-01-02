@@ -7,7 +7,7 @@ import { getAuthContext } from "@/lib/auth/auth-utils"
 import { ErrorCodes, errorResponse, successResponse } from "@/lib/api-utils"
 import { foldMoves } from "@/lib/work/moves"
 import { readActive, readMoves } from "@/lib/work/moves-store"
-import { rowsOf, splitWorking, writtenOn } from "@/lib/work/now-view"
+import { pausedIn, rowsOf, splitWorking, writtenOn } from "@/lib/work/now-view"
 import { picturesFor } from "@/lib/work/now-pictures"
 
 export const dynamic = "force-dynamic"
@@ -28,7 +28,7 @@ export async function GET() {
     }
     const { live, quiet } = splitWorking(active, now), noted = writtenOn(active)
     const pictures = await picturesFor([...live, ...noted, ...rows.map((r) => ({ cardId: r.cardIds[r.cardIds.length - 1], projectId: r.projectId }))])
-    return successResponse({ at: now.toISOString(), week, live, quiet, noted, rows, tidied: batches.reduce((n, b) => n + b.count, 0), pictures })
+    return successResponse({ at: now.toISOString(), week, live, quiet, noted, rows, paused: pausedIn(single), tidied: batches.reduce((n, b) => n + b.count, 0), pictures })
   } catch (e) {
     console.error("[now] failed", e)
     return errorResponse(ErrorCodes.INTERNAL_ERROR, "Could not read what is being worked on")

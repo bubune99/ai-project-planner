@@ -9,7 +9,7 @@ import { finishedIn, headline, type ActiveCard, type MoveRow } from "@/lib/work/
 import { MoveTrack } from "./MoveTrack"
 import { Working } from "./Working"
 
-interface Now { at: string; week: boolean; live: ActiveCard[]; quiet: ActiveCard[]; noted: ActiveCard[]; rows: MoveRow[]; tidied: number; pictures: Record<string, CardPicture> }
+interface Now { at: string; week: boolean; live: ActiveCard[]; quiet: ActiveCard[]; noted: ActiveCard[]; rows: MoveRow[]; paused: number; tidied: number; pictures: Record<string, CardPicture> }
 const EVERY_MS = 30_000
 
 /** The Now page. Looks again every half minute while it is on screen, and at once when it comes back. */
@@ -36,7 +36,7 @@ export function NowView() {
       </p>
       <div className="opx-now-two">
         <Working live={n.live} noted={n.noted} quiet={n.quiet} pictures={n.pictures} />
-        <MoveTrack rows={n.rows} week={n.week} tidied={n.tidied} pictures={n.pictures} />
+        <MoveTrack rows={n.rows} week={n.week} tidied={n.tidied} paused={n.paused} pictures={n.pictures} />
       </div>
     </div>
   )

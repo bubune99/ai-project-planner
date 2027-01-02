@@ -35,6 +35,13 @@ const SEVERAL = "several agents"
 
 const time = (at: string) => Date.parse(at)
 
+/** How many cards were put on pause and are still there: one line of text, not a row each. */
+export function pausedIn(moves: readonly Move[]): number {
+  const last = new Map<string, Move>()
+  for (const m of moves) if (!last.has(m.cardId) || time(m.at) > time(last.get(m.cardId)!.at)) last.set(m.cardId, m)
+  return [...last.values()].filter((m) => m.to === "paused").length
+}
+
 /** One row per card with the whole way it went, and one row for several cards of a project finished together. */
 export function rowsOf(moves: readonly Move[], most = MOST_ROWS): MoveRow[] {
   const byCard = new Map<string, Move[]>()
@@ -45,7 +52,7 @@ export function rowsOf(moves: readonly Move[], most = MOST_ROWS): MoveRow[] {
     const last = list[list.length - 1]
     const path = [list[0].from, ...list.map((m) => m.to)].filter((c, i, all) => c !== all[i - 1])
     // Moved and put back where it was: nothing changed for a person looking at the board.
-    if (path.length < 2 || path[0] === path[path.length - 1]) continue
+    if (path.length < 2 || path[0] === path[path.length - 1] || last.to === "paused") continue
     cards.push({ key: cardId, title: last.title, projectId: last.projectId, project: last.project, cardIds: [cardId], path, at: last.at, by: last.by })
   }
 

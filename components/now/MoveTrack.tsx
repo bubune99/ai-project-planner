@@ -59,7 +59,7 @@ function Rail({ row, step, picture }: { row: MoveRow; step: number; picture?: Ca
   )
 }
 
-export function MoveTrack({ rows, week, tidied, pictures }: { rows: MoveRow[]; week: boolean; tidied: number; pictures: Record<string, CardPicture> }) {
+export function MoveTrack({ rows, week, tidied, paused, pictures }: { rows: MoveRow[]; week: boolean; tidied: number; paused: number; pictures: Record<string, CardPicture> }) {
   const { now, playAll, stop } = usePlayback(rows)
   const unnamed = rows.some((r) => !r.by)
   return (
@@ -89,8 +89,9 @@ export function MoveTrack({ rows, week, tidied, pictures }: { rows: MoveRow[]; w
           </ol>
         </>
       )}
-      {(tidied > 0 || unnamed) && (
+      {(tidied > 0 || paused > 0 || unnamed) && (
         <p className="opx-now-fine">
+          {paused > 0 && `${paused} ${paused === 1 ? "card was" : "cards were"} put on pause. `}
           {tidied > 0 && `${tidied} cards were tidied many at a time and are left out. `}
           {unnamed && "Moves without a name are from before the planner kept who made them."}
         </p>
