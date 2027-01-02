@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import type { Move } from "./moves"
 import { moverName } from "./mover"
-import { columnLabel, finishedIn, headline, moverLabel, rowsOf, splitWorking, stopOf, writtenOn, type ActiveCard } from "./now-view"
+import { columnLabel, finishedIn, headline, moverLabel, rowsOf, shortProject, splitWorking, stopOf, writtenOn, type ActiveCard } from "./now-view"
 
 let passed = 0
 const check = (name: string, run: () => void) => { run(); passed++; console.log(`ok ${name}`) }
@@ -25,9 +25,9 @@ check("three of a project finished within minutes are one row; two are two", () 
   assert.equal(rowsOf(three.slice(0, 2)).length, 2)
   assert.equal(finishedIn([r]), 3)
 })
-check("cards finished together from different columns claim no start, and mixed movers no name", () => {
+check("cards finished together from different columns claim no start, and mixed movers are several", () => {
   const [r] = rowsOf([move("a", "pending", "completed", 0, { by: "x" }), move("b", "blocked", "completed", 1, { by: "y" }), move("c", "pending", "completed", 2, { by: "x" })])
-  assert.deepEqual(r.path, ["completed"]); assert.equal(r.by, null)
+  assert.deepEqual(r.path, ["completed"]); assert.equal(r.by, "several agents")
 })
 check("another project's cards are not mixed in", () => assert.equal(rowsOf(["a", "b", "c"].map((c, i) => move(c, "pending", "completed", i, { projectId: c }))).length, 3))
 check("newest first, and no more than asked", () => assert.deepEqual(rowsOf([move("a", "pending", "blocked", 1), move("b", "pending", "blocked", 2), move("c", "pending", "blocked", 3)], 2).map((r) => r.key), ["c", "b"]))
@@ -45,6 +45,7 @@ check("notes: newest of each project, no tidying run, nothing finished", () => {
   const out = writtenOn([...run, card("a", { column: "pending", projectId: "p", note: note(1) }), card("b", { column: "blocked", projectId: "p", note: note(9) }), card("c", { column: "completed", note: note(9) }), card("d")])
   assert.deepEqual(out.map((c) => c.cardId), ["b"])
 })
+check("a project's short name", () => { assert.equal(shortProject("Planner (Mission Control)"), "Planner"); assert.equal(shortProject("(Odd"), "(Odd") })
 check("the line on top", () => {
   assert.equal(headline({ live: 1, finished: 3, week: false }), "1 card being worked on, 3 finished in the last day.")
   assert.equal(headline({ live: 0, finished: 0, week: true }), "No card being worked on, 0 finished this week.")

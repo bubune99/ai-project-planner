@@ -1354,11 +1354,13 @@ button.opx-link { min-height: 28px; padding: 2px 6px; display: inline-flex; alig
 .opx-now-pic em { font-style: normal; font-weight: 700; font-size: 20px; color: var(--opx-muted); }
 .opx-now-pic b { position: relative; background: rgb(20 24 32 / .84); color: #fff; border-radius: 7px; padding: 1px 8px; font-size: 16px; }
 .opx-now-lead { display: block; margin-top: 12px; text-decoration: none; border-radius: 14px; }
+.opx-now-lead .opx-now-pic { max-width: 560px; }
 .opx-now-lead small { display: block; font-size: 12.5px; color: var(--opx-muted); margin-top: 6px; }
 .opx-now-lead b { display: block; font-size: 19px; line-height: 1.3; font-weight: 600; margin-top: 10px; overflow-wrap: anywhere; }
 .opx-now a:hover b { text-decoration: underline; text-decoration-color: var(--opx-line); text-underline-offset: 3px; }
 .opx-now-state { display: block; font-size: 13.5px; line-height: 1.4; color: var(--opx-muted); margin-top: 4px; overflow-wrap: anywhere; }
-.opx-now-state.go { color: var(--opx-good-text, var(--opx-good)); font-weight: 600; }
+.opx-now-state.go { color: #256a49; font-weight: 600; }
+.dark .opx-now-state.go { color: #8fd3b0; }
 .opx-now-state.go::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: currentColor; }
 .opx-now-note { font-size: 14.5px; line-height: 1.45; margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .opx-now-also, .opx-now-quiet ul, .opx-now-track { list-style: none; margin: 14px 0 0; padding: 0; }
