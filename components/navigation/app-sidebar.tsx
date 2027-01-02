@@ -34,6 +34,8 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Work",
     items: [
       { title: "Dashboard", href: "/dashboard", icon: "grid" },
+      // What is being worked on and what just moved (card b3488286).
+      { title: "Now", href: "/now", icon: "activity" },
       { title: "Projects", href: "/projects", icon: "folder" },
       { title: "Today", href: "/todos", icon: "target" },
       // Every project's cards on one board (walk 2026-11-16: it was only reachable from inside My work).

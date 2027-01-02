@@ -15,6 +15,7 @@ import { z } from "zod"
 import { sql } from "@/lib/db/client"
 import { getMcpUserId, requireMcpScope, verifyMcpProjectAccess } from "@/lib/auth/mcp-context"
 import { blockerLine, clearedSummary, queueOrder, waitingOnOf, WAITING_ON, type Blocker } from "@/lib/blockers/blocker-model"
+import { moverName } from "@/lib/work/mover"
 
 function ok(data: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data) }] }
@@ -116,7 +117,8 @@ export function registerBlockerTools(server: ToolRegistry): void {
         if (args.questionId && !UUID.test(args.questionId)) return fail("questionId must be an id")
         if (args.dependsOnTaskId && (!UUID.test(args.dependsOnTaskId) || args.dependsOnTaskId === step.id)) return fail("dependsOnTaskId must be another card's id")
         const text = args.reason.trim()
-        await sql`UPDATE project_steps SET blocked_reason = ${text}, status = 'blocked', updated_at = now() WHERE id = ${step.id}`
+        await sql`UPDATE project_steps SET blocked_reason = ${text}, status = 'blocked', updated_at = now()
+                   WHERE id = ${step.id} AND set_config('app.mover', ${moverName({ by: args.by })}, true) IS NOT NULL`
         const waiting = waitingOnOf(args.waitingOn ?? (args.questionId ? "owner" : args.dependsOnTaskId ? "card" : "unknown"))
         const [row] = (await sql`
           UPDATE step_blockers
@@ -160,7 +162,8 @@ export function registerBlockerTools(server: ToolRegistry): void {
         if (!open) return fail("This card has no open blocker")
         if (step.status === "blocked") {
           // The trigger closes the record and keeps the resolution written above.
-          await sql`UPDATE project_steps SET status = ${moveTo}, blocked_reason = NULL, updated_at = now() WHERE id = ${step.id}`
+          await sql`UPDATE project_steps SET status = ${moveTo}, blocked_reason = NULL, updated_at = now()
+                     WHERE id = ${step.id} AND set_config('app.mover', ${moverName({ by: args.by })}, true) IS NOT NULL`
         } else {
           await sql`UPDATE step_blockers SET resolved_at = now() WHERE id = ${open.id}`
         }

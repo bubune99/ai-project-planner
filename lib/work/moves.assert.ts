@@ -8,7 +8,7 @@ const is = (what: string, got: unknown, want: unknown) => {
 }
 const T = Date.parse("2027-01-02T12:00:00.000Z")
 const mv = (id: string, sec: number, over: Partial<Move> = {}): Move =>
-  ({ id, cardId: `c-${id}`, title: id, projectId: "p", project: "P", from: "pending", to: "in-progress", at: new Date(T + sec * 1000).toISOString(), ...over })
+  ({ id, cardId: `c-${id}`, title: id, projectId: "p", project: "P", from: "pending", to: "in-progress", at: new Date(T + sec * 1000).toISOString(), by: null, ...over })
 
 is("nothing moved", foldMoves([]), { moves: [], batches: [] })
 is("newest first", foldMoves([mv("a", 0), mv("b", 60)]).moves.map((m) => m.id), ["b", "a"])

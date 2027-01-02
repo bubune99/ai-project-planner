@@ -14,6 +14,7 @@
  */
 import { sql } from "@/lib/db/client"
 import { whenQuestionAnswered, whenQuestionAsked, type OpenHold } from "./pipeline"
+import { moverName, OWNER } from "./mover"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const REASON_MAX = 500
@@ -50,7 +51,7 @@ export async function holdCardForQuestion(q: { id: string; stepId: string | null
     const [moved] = (await sql`
       UPDATE project_steps
          SET status = 'blocked', blocked_reason = ${reason}, claimed_by_id = NULL, claimed_by_type = NULL, claimed_at = NULL, updated_at = now()
-       WHERE id = ${card.id} AND status = ${card.status}
+       WHERE id = ${card.id} AND status = ${card.status} AND set_config('app.mover', ${moverName({ by: q.askedBy })}, true) IS NOT NULL
       RETURNING id
     `) as { id: string }[]
     if (!moved) return moveOf(card, null)
@@ -101,7 +102,7 @@ export async function releaseCardsAfterAnswer(questionId: string): Promise<CardM
     // The status trigger closes the record and keeps the resolution written above.
     const [moved] = (await sql`
       UPDATE project_steps SET status = ${move.to}, blocked_reason = NULL, updated_at = now()
-       WHERE id = ${card.id} AND status = 'blocked'
+       WHERE id = ${card.id} AND status = 'blocked' AND set_config('app.mover', ${OWNER}, true) IS NOT NULL
       RETURNING id
     `) as { id: string }[]
     out.push(moveOf(card, moved ? "pending" : null))
