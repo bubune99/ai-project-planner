@@ -18,6 +18,7 @@ import { registerUiTools } from "./ui-tools"
 import { registerFlowTools } from "./flow-tools"
 import { registerGateTools } from "./gate-tools"
 import { registerPictureTools } from "./picture-tools"
+import { registerMoveTools } from "./move-tools"
 import { registerDirectionTools } from "./direction-tools"
 import { registerQueueTools } from "./queue-tools"
 import { cardReferences, registerCardRefTools } from "./card-ref-tools"
@@ -7337,6 +7338,7 @@ export async function registerPlannerTools(server: ToolRegistry): Promise<void> 
   registerFlowTools(server)
   registerGateTools(server)
   registerPictureTools(server)
+  registerMoveTools(server)
   // Direction: how the owner wants each kind of decision made (lib/mcp/direction-tools.ts)
   registerDirectionTools(server)
   registerQueueTools(server)
